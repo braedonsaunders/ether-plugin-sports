@@ -13,7 +13,7 @@
   "strings": {
     "whereToWatch": "Where to watch", "watchOn": "Watch on {arg.name}{arg.number| · }", "fromStart": "Watch from start", "addToMultiview": "Add to multiview",
     "onBroadcast": "On {arg.name}{arg.more| · }", "broadcastLine": "Broadcast on {arg.name}{arg.more| · }",
-    "probability": "Win probability", "plays": "Plays", "noPlays": "Plays appear here once the game starts.", "close": "Close",
+    "probability": "Win probability", "plays": "Plays", "noPlays": "Plays appear here once the game starts.",
     "spoilersHidden": "Spoilers hidden", "revealTitle": "The score is hidden", "revealBody": "You are in spoiler-free mode. Reveal this game's score, plays and box score?",
     "reveal": "Reveal score", "revealFailed": "The score could not be revealed. Try again.", "starts": "Starts", "closeGame": "Close game",
     "leaderboard": "Leaderboard", "resultHidden": "Result hidden", "unavailable": "This game could not be loaded", "retry": "Try again", "loading": "Loading sports"
@@ -152,11 +152,7 @@
             { "type": "use", "template": "metaLine", "with": { "text": "{src.game.event.league.name} · {src.game.event.start|start}{src.game.event.venue| · }" }, "when": [{ "test": "src.game.event.phase", "is": "eq", "value": "upcoming" }] },
             { "type": "use", "template": "metaLine", "with": { "text": "{src.game.event.league.name}{src.game.event.detail| · }{src.game.event.venue| · }" },
               "when": [{ "test": "src.game.event.phase", "is": "ne", "value": "live" }, { "test": "src.game.event.phase", "is": "ne", "value": "upcoming" }] },
-            { "type": "text", "text": "{s:closeGame}", "when": [{ "test": "src.game.event.close" }], "style": { "font-size": "12.5px", "line-height": "1.25", "font-weight": "800", "color": "$ui.highlight" } },
-            { "type": "box", "role": "button", "label": "{s:close}", "testId": "sports-game-close", "when": [{ "test": "env.isTV", "not": true }], "press": { "action": "back" },
-              "style": { "width": "44pt", "height": "44pt", "border-radius": "22pt", "align-items": "center", "justify-content": "center", "background-color": "#ffffff24" },
-              "hover": { "background-color": "#ffffff47", "scale": "1.08" }, "focus": { "background-color": "#ffffff47", "scale": "1.08" },
-              "children": [{ "type": "icon", "symbol": "close", "style": { "width": "18px", "height": "18px", "color": "#ffffff" } }] } ] },
+            { "type": "text", "text": "{s:closeGame}", "when": [{ "test": "src.game.event.close" }], "style": { "font-size": "12.5px", "line-height": "1.25", "font-weight": "800", "color": "$ui.highlight" } } ] },
 
           { "type": "box", "when": [{ "test": "src.game.event.sides" }], "style": { "flex-direction": "row", "align-items": "center", "gap": "12px" }, "children": [
             { "type": "repeat", "over": "src.game.event.sides", "as": "side", "limit": 1, "item": { "type": "use", "template": "teamBlock" } },
