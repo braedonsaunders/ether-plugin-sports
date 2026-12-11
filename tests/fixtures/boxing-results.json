@@ -1,0 +1,142 @@
+[
+  {
+    "boutId": 7291,
+    "date": "2026-12-04",
+    "boxers": {
+      "boxerA": {
+        "championId": 1582,
+        "name": {
+          "first": "Aaron",
+          "last": "McKenna",
+          "short": "McKenna"
+        },
+        "born": "1999-07-06"
+      },
+      "boxerB": {
+        "name": "Jevgenijs Aleksejevs"
+      }
+    },
+    "status": "FINISHED",
+    "result": {
+      "winner": "BOXER A",
+      "methodOfVictory": "UD",
+      "totalRounds": 12
+    },
+    "scheduledRounds": 12,
+    "weight": {
+      "class": "Middleweight",
+      "lb": "160"
+    },
+    "titles": [
+      {
+        "weight": {
+          "class": "Middleweight",
+          "lb": "160"
+        },
+        "org": {
+          "name": {
+            "full": "International Boxing Federation",
+            "short": "IBF",
+            "abbreviation": "IBF"
+          }
+        },
+        "active": true
+      }
+    ],
+    "location": {
+      "locationId": null,
+      "venue": null,
+      "locality": null,
+      "country": null,
+      "latitude": null,
+      "longitude": null
+    }
+  },
+  {
+    "boutId": 7276,
+    "date": "2026-12-05",
+    "boxers": {
+      "boxerA": {
+        "championId": 1392,
+        "name": {
+          "first": "David",
+          "last": "Benavidez",
+          "short": "Benavidez"
+        },
+        "born": "1996-12-17"
+      },
+      "boxerB": {
+        "championId": 1587,
+        "name": {
+          "first": "Michal",
+          "last": "Cieslak",
+          "short": "Cieslak"
+        },
+        "born": "1989-04-19"
+      }
+    },
+    "status": "FINISHED",
+    "result": {
+      "winner": "BOXER A",
+      "methodOfVictory": "TKO",
+      "totalRounds": 3
+    },
+    "scheduledRounds": 12,
+    "weight": {
+      "class": "Cruiserweight",
+      "lb": "200"
+    },
+    "titles": [
+      {
+        "weight": {
+          "class": "Cruiserweight",
+          "lb": "200"
+        },
+        "org": {
+          "name": {
+            "full": "World Boxing Association Super",
+            "short": "WBA Super",
+            "abbreviation": "WBAS"
+          }
+        },
+        "active": true
+      },
+      {
+        "weight": {
+          "class": "Cruiserweight",
+          "lb": "200"
+        },
+        "org": {
+          "name": {
+            "full": "World Boxing Council",
+            "short": "WBC",
+            "abbreviation": "WBC"
+          }
+        },
+        "active": true
+      },
+      {
+        "weight": {
+          "class": "Cruiserweight",
+          "lb": "200"
+        },
+        "org": {
+          "name": {
+            "full": "World Boxing Organization",
+            "short": "WBO",
+            "abbreviation": "WBO"
+          }
+        },
+        "active": true
+      }
+    ],
+    "location": {
+      "locationId": null,
+      "venue": null,
+      "locality": null,
+      "country": null,
+      "latitude": null,
+      "longitude": null
+    }
+  }
+]

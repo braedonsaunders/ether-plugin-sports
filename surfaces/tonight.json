@@ -75,7 +75,13 @@
                 {
                   "type": "text",
                   "text": "{g.league.label} · {g.start|start}",
-                  "when": [{ "test": "g.phase", "is": "eq", "value": "upcoming" }],
+                  "when": [{ "test": "g.phase", "is": "eq", "value": "upcoming" }, { "test": "g.detail", "not": true }],
+                  "style": { "font-size": "12px", "font-weight": "600", "color": "$ui.inkSecondary", "line-clamp": "1" }
+                },
+                {
+                  "type": "text",
+                  "text": "{g.league.label} · {g.detail}",
+                  "when": [{ "test": "g.phase", "is": "eq", "value": "upcoming" }, { "test": "g.detail" }],
                   "style": { "font-size": "12px", "font-weight": "600", "color": "$ui.inkSecondary", "line-clamp": "1" }
                 }
               ]

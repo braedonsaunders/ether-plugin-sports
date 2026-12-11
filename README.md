@@ -1,6 +1,6 @@
 # Sports (`org.ether.sports`)
 
-A first-party hosted TypeScript plugin for Ether that brings live scores, standings, schedules, win probability, play-by-play, and team favourites across 17 leagues using ESPN's public JSON endpoints behind a swappable `SportsProvider` interface.
+A first-party hosted TypeScript plugin for Ether that brings live scores, standings, schedules, win probability, play-by-play, and team favourites across 18 leagues using ESPN and complementary boxing data behind a swappable `SportsProvider` interface.
 
 ## What it contributes
 
@@ -18,14 +18,14 @@ A first-party hosted TypeScript plugin for Ether that brings live scores, standi
 
 Enabled by default and selectable in plugin settings (`leagues`):
 
-NFL, NBA, NHL, MLB, MLS, Premier League (`epl`), La Liga (`laliga`), Bundesliga (`bundesliga`), Serie A (`seriea`), Ligue 1 (`ligue1`), Champions League (`ucl`), NCAAF top 25 (`ncaaf`), NCAAM top 25 (`ncaam`), WNBA, Formula 1 (`f1`), UFC, and PGA Tour (`pga`).
+NFL, NBA, NHL, MLB, MLS, Premier League (`epl`), La Liga (`laliga`), Bundesliga (`bundesliga`), Serie A (`seriea`), Ligue 1 (`ligue1`), Champions League (`ucl`), NCAAF top 25 (`ncaaf`), NCAAM top 25 (`ncaam`), WNBA, Formula 1 (`f1`), UFC, Boxing, and PGA Tour (`pga`).
 
 ## Settings and permissions
 
 - **Settings (`settings.schema.json`):**
   - `leagues` (`multiSelect`): leagues included on the Sports screen and live score feed.
   - `region` (`select`): preferred broadcast region (`us`, `ca`, `gb`, `eu`, `au`, or `all`). When an event has no broadcasts for the chosen region, all listed broadcasts are returned as fallback so Live TV matching keeps working.
-- **Network permissions:** `site.api.espn.com` and `site.web.api.espn.com` for data, and `a.espncdn.com` for team and league logos. Ether fetches logos itself through its signed image proxy and only from hosts listed here, so clients never load ESPN URLs.
+- **Network permissions:** `site.api.espn.com` and `site.web.api.espn.com` for data, and `a.espncdn.com` for team and league logos. Boxing also uses `www.espn.com` for card lineups, `www.sync2cal.com` for times and venues where listed, and `openboxing.org` for world-title results. Ether fetches logos itself through its signed image proxy and only from hosts listed here, so clients never load ESPN URLs.
 
 ## Plugin endpoints
 
@@ -48,15 +48,12 @@ NFL, NBA, NHL, MLB, MLS, Premier League (`epl`), La Liga (`laliga`), Bundesliga 
 From the repository root:
 
 ```sh
-# Offline fixture tests (zero network)
-node --test sdk/examples/sports/tests/plugin.test.ts
+# Offline fixture tests
+node --test tests/plugin.test.ts
 
-# Real esbuild VFS compile + QuickJS runtime + icon/copy check
-go test ./sdk/examples/sports
-
-# Pack and check once live_events & screens manifest validation is merged
-go run ./cmd/ether plugin check sdk/examples/sports
-go run ./cmd/ether plugin pack -o ~/.scratch/sports.etherpkg sdk/examples/sports
+# Check and package with the Ether CLI
+ether plugin check .
+ether plugin pack -o ~/.scratch/sports.etherpkg .
 ```
 
 ## Ether Studio recipe
@@ -66,7 +63,7 @@ Follow this recipe to open, inspect, customize, and install `org.ether.sports` i
 1. **Import or scaffold the draft:**
    - Pack and install `sdk/examples/sports`, then click **Edit in Studio** on `Sports` (all imports stay inside `src/`, so Studio keeps `src/plugin.ts` and sibling modules editable).
    - Or start a hosted TypeScript draft in Studio and copy `manifest.json`, `settings.schema.json`, `assets/icon.svg`, `i18n/en.json`, `i18n/fr.json`, and `src/**`.
-   - Confirm `ether.permissions.network` lists only `["site.api.espn.com", "site.web.api.espn.com", "a.espncdn.com"]`.
+   - Confirm `ether.permissions.network` includes the hosts listed under Settings and permissions.
 2. **Exercise routes in the Inspector** (enable live network in the sandbox permissions drawer to hit ESPN):
    - `GET /ether/health` → `{ status: "ok", provider: "espn", feed: "sports", leagues: [...], region: "us" }`.
    - `POST /ether/test` → probes the first enabled league on ESPN and returns `{ ok: true, message }`.
@@ -79,7 +76,7 @@ Follow this recipe to open, inspect, customize, and install `org.ether.sports` i
    - **Default leagues:** edit `settings.schema.json` `leagues.default` to pre-select a smaller set (for example `["nfl", "nhl", "epl", "f1"]`).
    - **Close-game thresholds:** edit `src/close.ts` (`isCloseGame`) to tune margins or clock thresholds.
    - **Swap data provider:** implement `SportsProvider` (`src/providers/types.ts`), add its host to `ether.permissions.network`, and pass `{ provider }` into `createSportsHandler` in `src/plugin.ts`.
-4. **Install and publish:** click **Install** in Studio, review the two ESPN network grants and 64 MiB hosted memory cap, select leagues and region in the plugin drawer, run **Test connection**, and publish the plugin to Vela so the **Sports** screen appears in navigation.
+4. **Install and publish:** click **Install** in Studio, review the network grants and 64 MiB hosted memory cap, select leagues and region in the plugin drawer, run **Test connection**, and publish the plugin to Vela so the **Sports** screen appears in navigation.
 
 ## Limits and ESPN API notes
 
@@ -87,7 +84,9 @@ Follow this recipe to open, inspect, customize, and install `org.ether.sports` i
 - ESPN's team-sport scoreboard endpoints reject `YYYYMMDD-YYYYMMDD` date ranges with HTTP 400; multi-day windows fan out bounded single-day requests (up to 7 days) through `http.fetchMany`, while multi-day weekend events (`f1`, `pga`, `ufc`) use range queries.
 - ESPN returns HTTP 404 for `/summary` on `f1`, `pga`, and `ufc`; event detail falls back to scoreboard data to build race results/weekend sessions, golf leaderboards, and fight cards.
 - NBA and MLB standings returned by ESPN are not pre-sorted by rank; the provider sorts entries by `playoffSeed`/`rank` ascending before rendering tables.
-- Test fixtures in `tests/fixtures/` are trimmed recordings of real ESPN responses captured on 2026-11-22.
+- Boxing uses the [ESPN boxing schedule](https://www.espn.com/boxing/story/_/id/12508267/boxing-schedule) for card lineups, divisions, titles, scheduled rounds and networks. The [Sync2Cal Boxing calendar](https://www.sync2cal.com/sports/fighting/boxing) supplies published times and venues where available. Cards appear in Live during a published calendar window. Date-only listings show “Time TBD.”
+- [Open Boxing](https://openboxing.org/api/) supplies world-title results, including the winner or draw, method and final round when reported. Recent results can have partial cards. Fighter portraits and round-by-round status are unavailable from these feeds.
+- Test fixtures in `tests/fixtures/` are trimmed recordings from ESPN, Sync2Cal, and Open Boxing.
 
 ## Releasing
 

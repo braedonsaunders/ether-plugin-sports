@@ -8,6 +8,7 @@
  * - https://site.web.api.espn.com/apis/v2/sports/{sport}/{league}/standings
  */
 
+import { checkBoxingSchedule, getBoxingCards } from "./boxing.ts";
 import {
   computeNextPollSec,
   computeScoreboardTtlMs,
@@ -2116,6 +2117,12 @@ export class EspnSportsProvider implements SportsProvider {
     const toFetch: FetchSlot[] = [];
 
     for (const league of targetLeagues) {
+      if (league.id === "boxing") {
+        for (const { tables: _tables, ...event } of getBoxingCards(league, query.region, rt)) {
+          collected.set(event.id, event);
+        }
+        continue;
+      }
       const dateKeys = enumerateDateKeys(fromMs, toMs, league.multiDayEvent);
       for (const dateKey of dateKeys) {
         const cacheKey = `sb:${league.id}:${dateKey}:${query.region}`;
@@ -2249,6 +2256,11 @@ export class EspnSportsProvider implements SportsProvider {
     const cached = rt.cache.read<LiveEventDetail>(cacheKey);
     if (cached?.fresh) {
       return cached.value;
+    }
+
+    if (league.id === "boxing") {
+      const id = formatEventId(league.id, rawEventId);
+      return getBoxingCards(league, region, rt).find((card) => card.id === id) ?? null;
     }
 
     // F1, PGA, and UFC return HTTP 404 on ESPN /summary; build detail from scoreboard.
@@ -2570,6 +2582,7 @@ export class EspnSportsProvider implements SportsProvider {
     league: LeagueConfig,
     rt: ProviderRuntime,
   ): { ok: boolean; detail: string } {
+    if (league.id === "boxing") return checkBoxingSchedule(rt);
     const [res] = fetchManyBounded(rt.http, [
       { method: "GET", url: scoreboardUrl(league, "current") },
     ]);

@@ -172,7 +172,7 @@ function lintCopy(s: string, max: number): string | null {
   return null;
 }
 
-test("manifest, settings schema, i18n, and 17 default leagues satisfy contract and copy rules", () => {
+test("manifest, settings schema, i18n, and 18 default leagues satisfy contract and copy rules", () => {
   const manifest = loadJSON("../manifest.json") as any;
   const schema = loadJSON("../settings.schema.json") as any;
   const en = loadJSON("../i18n/en.json") as Record<string, string>;
@@ -188,6 +188,9 @@ test("manifest, settings schema, i18n, and 17 default leagues satisfy contract a
     "site.api.espn.com",
     "site.web.api.espn.com",
     "a.espncdn.com",
+    "www.espn.com",
+    "www.sync2cal.com",
+    "openboxing.org",
   ]);
 
   // Live feed contribution (spec A1)
@@ -211,12 +214,12 @@ test("manifest, settings schema, i18n, and 17 default leagues satisfy contract a
     ["scorebug:playerOverlay", "ticker:playerOverlay", "alert:toast", "tonight:homeRow"],
   );
 
-  // All 17 default leagues configured in settings schema and registry
-  assert.equal(DEFAULT_LEAGUES.length, 17);
+  // All 18 default leagues configured in settings schema and registry
+  assert.equal(DEFAULT_LEAGUES.length, 18);
   const leaguesField = schema.fields.find((f: any) => f.key === "leagues");
   assert.equal(leaguesField.kind, "multiSelect");
-  assert.equal(leaguesField.default.length, 17);
-  assert.equal(leaguesField.options.length, 17);
+  assert.equal(leaguesField.default.length, 18);
+  assert.equal(leaguesField.options.length, 18);
   assert.deepEqual(
     leaguesField.default,
     DEFAULT_LEAGUES.map((l) => l.id),
@@ -950,4 +953,64 @@ test("uses proper short league abbreviations, dedupes identical location/name ma
       `expected callsigns to include ${want}, got ${JSON.stringify(abbrevHints.callsigns)}`,
     );
   }
+});
+
+test("boxing cards use the normal feed and detail routes, with watch hints and results", () => {
+  const now = Date.parse("2026-12-11T19:00:00Z");
+  const network = new Map([
+    ["www.espn.com", loadFixture("boxing-schedule.json")],
+    ["www.sync2cal.com", loadFixture("boxing-calendar.html")],
+    ["openboxing.org", loadFixture("boxing-results.json")],
+  ]);
+  let upstreamAvailable = true;
+  const host = createMockHost({
+    settings: { leagues: ["boxing"], region: "us" },
+    nowMs: now,
+    httpOverride(req) {
+      const body = network.get(new URL(req.url).host);
+      if (!body) return null;
+      return { status: upstreamAvailable ? 200 : 503, headers: {}, body };
+    },
+  });
+  const handle = createSportsHandler({ getEther: () => host.ether, now: host.now });
+  const path = "/ether/v1/live/sports/events";
+  const list = () => {
+    const reply = handle({ method: "GET", path, query: { league: "boxing" } });
+    assert.equal(reply.status, 200);
+    return (reply.body as EventsResponse).events;
+  };
+  const detail = (id: string) => {
+    const reply = handle({ method: "GET", path: `${path}/${id}` });
+    assert.equal(reply.status, 200);
+    return reply.body as LiveEventDetail;
+  };
+  const events = list();
+  const bivol = events.find((event) => event.title === "Dmitry Bivol vs. Callum Smith")!;
+  assert.equal(bivol.status.state, "pre");
+  assert.equal(bivol.start, "2026-12-12T19:30:00.000Z");
+  assert.match(bivol.venue!, /UMMC Arena/);
+  assert.deepEqual(bivol.competitors.map((fighter) => fighter.name), ["Dmitry Bivol", "Callum Smith"]);
+  assert.equal(bivol.broadcasts?.[0].kind, "stream");
+  assert.ok(bivol.matchHints?.callsigns.includes("DAZN"));
+  assert.ok(bivol.matchHints?.terms.includes("Albert Ramirez vs. Sharabutdin Ataev"));
+  assert.equal("tables" in bivol, false);
+  const card = detail(bivol.id).tables?.[0];
+  assert.equal(card?.title, "Fight card");
+  assert.equal(card?.rows.length, 7);
+  assert.match(card!.rows[0][2], /WBA, IBF and WBO/);
+  assert.deepEqual(card!.rows[0].slice(3), ["12", "—"]);
+  assert.deepEqual(card!.rows[2].slice(1, 4), ["middleweights", "—", "10"]);
+  assert.ok(events.some((event) => event.status.detail === "2027-01-11 · Time TBD"));
+
+  const result = events.find((event) => event.title === "David Benavidez vs. Michal Cieslak")!;
+  assert.equal(result.status.state, "post");
+  assert.equal(result.competitors[0].winner, true);
+  assert.equal(detail(result.id).tables?.[0].rows[0][4], "David Benavidez won · TKO · Round 3");
+  assert.equal(host.urls.length, 3, "listing and detail share the source caches");
+
+  upstreamAvailable = false;
+  host.setNow(Date.parse("2026-12-12T20:00:00Z"));
+  assert.equal(list().find((event) => event.id === bivol.id)?.status.state, "in");
+  host.setNow(Date.parse("2026-12-13T00:00:00Z"));
+  assert.equal(detail(bivol.id).status.detail, "Results pending");
 });

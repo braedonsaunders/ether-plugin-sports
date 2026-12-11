@@ -1,8 +1,8 @@
 {
   "id": "org.ether.sports",
-  "version": "2.0.6",
+  "version": "2.1.0",
   "name": "Sports",
-  "description": "Live scores, standings and schedules across 17 leagues from ESPN.",
+  "description": "Live scores, standings and schedules across 18 leagues, including boxing fight cards.",
   "ether": {
     "protocol": 1,
     "kind": "extension",
@@ -23,7 +23,10 @@
       "network": [
         "site.api.espn.com",
         "site.web.api.espn.com",
-        "a.espncdn.com"
+        "a.espncdn.com",
+        "www.espn.com",
+        "www.sync2cal.com",
+        "openboxing.org"
       ]
     },
     "strings": {
