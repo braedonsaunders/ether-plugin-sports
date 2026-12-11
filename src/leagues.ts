@@ -1,5 +1,5 @@
 /**
- * Default league catalog (17 leagues per spec section C) and safe
+ * Default league catalog and safe
  * hyphenated ID helpers (no colons or slashes so Ether's colon-delimited
  * pluginID:feedID:id namespace stays unambiguous).
  */
@@ -12,6 +12,7 @@ export type SportCategory =
   | "soccer"
   | "motorsport"
   | "mma"
+  | "boxing"
   | "golf";
 
 export type EventShapeMode = "team" | "ranking" | "card";
@@ -290,6 +291,22 @@ export const DEFAULT_LEAGUES: readonly LeagueConfig[] = [
     regulationPeriods: 5,
     defaultLogo: "https://a.espncdn.com/i/teamlogos/leagues/500/ufc.png",
     aliases: ["ufc", "mma"],
+  },
+  {
+    id: "boxing",
+    name: "Boxing",
+    abbr: "Boxing",
+    category: "boxing",
+    espnSport: "boxing",
+    espnLeague: "boxing",
+    mode: "card",
+    multiDayEvent: true,
+    supportsSummary: false,
+    teamsSource: "none",
+    supportsStandings: false,
+    regulationPeriods: 12,
+    defaultLogo: "https://a.espncdn.com/i/espn/misc_logos/500/boxing.png",
+    aliases: ["boxing"],
   },
   {
     id: "pga",

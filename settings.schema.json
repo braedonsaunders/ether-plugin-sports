@@ -22,6 +22,7 @@
         "wnba",
         "f1",
         "ufc",
+        "boxing",
         "pga"
       ],
       "options": [
@@ -41,6 +42,7 @@
         { "value": "wnba", "label": "$t:league_wnba" },
         { "value": "f1", "label": "$t:league_f1" },
         { "value": "ufc", "label": "$t:league_ufc" },
+        { "value": "boxing", "label": "$t:league_boxing" },
         { "value": "pga", "label": "$t:league_pga" }
       ]
     },
