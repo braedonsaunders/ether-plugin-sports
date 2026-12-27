@@ -1691,36 +1691,40 @@ test("Overview nowPlaying gates broadcastLabel by broadcastDisplay while preserv
       "#EXTM3U",
       '#EXTINF:-1 group-title="NBA",NBA: Boston Celtics vs. Miami Heat',
       "https://bcast.example.com/live.m3u8",
-      '#EXTINF:-1 group-title="NBA",NBA: Denver Nuggets vs. Dallas Mavericks',
+      `#EXTINF:-1 group-title="NBA",NBA: Denver Nuggets vs. Dallas Mavericks @ ${upcomingStartIso}`,
       "https://bcast.example.com/upcoming.m3u8",
     ].join("\n");
     const espnEvents = [
       {
         id: "g-live",
+        name: "Boston Celtics at Miami Heat",
         date: liveStartIso,
         competitions: [
           {
             date: liveStartIso,
+            startDate: liveStartIso,
             status: { type: { state: "in", shortDetail: "Q2 5:00" } },
             broadcasts: [{ names: ["ESPN"] }],
             competitors: [
-              { homeAway: "away", score: "50", team: { displayName: "Boston Celtics", shortDisplayName: "Celtics", abbreviation: "BOS" } },
-              { homeAway: "home", score: "48", team: { displayName: "Miami Heat", shortDisplayName: "Heat", abbreviation: "MIA" } },
+              { homeAway: "away", score: "50", team: { displayName: "Boston Celtics", shortDisplayName: "Celtics", name: "Celtics", abbreviation: "BOS" } },
+              { homeAway: "home", score: "48", team: { displayName: "Miami Heat", shortDisplayName: "Heat", name: "Heat", abbreviation: "MIA" } },
             ],
           },
         ],
       },
       {
         id: "g-up",
+        name: "Denver Nuggets at Dallas Mavericks",
         date: upcomingStartIso,
         competitions: [
           {
             date: upcomingStartIso,
+            startDate: upcomingStartIso,
             status: { type: { state: "pre", shortDetail: "8:00 PM ET" } },
             broadcasts: [{ names: ["TNT"] }],
             competitors: [
-              { homeAway: "away", team: { displayName: "Denver Nuggets", shortDisplayName: "Nuggets", abbreviation: "DEN" } },
-              { homeAway: "home", team: { displayName: "Dallas Mavericks", shortDisplayName: "Mavericks", abbreviation: "DAL" } },
+              { homeAway: "away", team: { displayName: "Denver Nuggets", shortDisplayName: "Nuggets", name: "Nuggets", abbreviation: "DEN" } },
+              { homeAway: "home", team: { displayName: "Dallas Mavericks", shortDisplayName: "Mavericks", name: "Mavericks", abbreviation: "DAL" } },
             ],
           },
         ],

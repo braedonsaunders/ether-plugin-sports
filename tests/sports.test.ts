@@ -1285,7 +1285,7 @@ test("non-current F1 event detail resolves from cached detail and saved evdate a
     settings: { leagues: ["f1"], region: "us" },
     httpOverride: (req) => {
       if (!req.url.includes("racing/leaderboard")) return null;
-      if (req.url.includes("dates=20260614")) {
+      if (req.url.includes("dates=")) {
         return { status: 200, headers: {}, body: JSON.stringify({ ...f1Raw, events: [target] }) };
       }
       // Current scoreboard does NOT contain this non-current race.
