@@ -1275,9 +1275,10 @@ test("non-current F1 event detail resolves from cached detail and saved evdate a
   const target = structuredClone(f1Raw.events[0]);
   target.id = "999000111";
   target.date = "2026-06-14T14:00:00Z";
-  if (target.competitions?.[0]) {
-    target.competitions[0].date = target.date;
-    target.competitions[0].startDate = target.date;
+  target.endDate = "2026-06-14T16:00:00Z";
+  for (const comp of target.competitions || []) {
+    comp.date = target.date;
+    comp.startDate = target.date;
   }
 
   const host = createMockHost({

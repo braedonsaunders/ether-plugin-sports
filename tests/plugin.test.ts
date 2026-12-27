@@ -1691,7 +1691,7 @@ test("Overview nowPlaying gates broadcastLabel by broadcastDisplay while preserv
       "#EXTM3U",
       '#EXTINF:-1 group-title="NBA",NBA: Boston Celtics vs. Miami Heat',
       "https://bcast.example.com/live.m3u8",
-      `#EXTINF:-1 group-title="NBA",NBA: Denver Nuggets vs. Dallas Mavericks @ ${upcomingStartIso}`,
+      '#EXTINF:-1 group-title="NBA",NBA: Denver Nuggets vs. Dallas Mavericks',
       "https://bcast.example.com/upcoming.m3u8",
     ].join("\n");
     const espnEvents = [
@@ -1699,6 +1699,7 @@ test("Overview nowPlaying gates broadcastLabel by broadcastDisplay while preserv
         id: "g-live",
         name: "Boston Celtics at Miami Heat",
         date: liveStartIso,
+        status: { type: { state: "in", shortDetail: "Q2 5:00" } },
         competitions: [
           {
             date: liveStartIso,
@@ -1716,6 +1717,7 @@ test("Overview nowPlaying gates broadcastLabel by broadcastDisplay while preserv
         id: "g-up",
         name: "Denver Nuggets at Dallas Mavericks",
         date: upcomingStartIso,
+        status: { type: { state: "pre", shortDetail: "8:00 PM ET" } },
         competitions: [
           {
             date: upcomingStartIso,
@@ -1741,6 +1743,7 @@ test("Overview nowPlaying gates broadcastLabel by broadcastDisplay while preserv
           ? JSON.stringify({ events: espnEvents })
           : JSON.stringify({ events: [] }),
       }));
+    loadEspnGames(nowMs, true);
 
     const base = {
       m3uUrl: "https://bcast.example.com/list.m3u",
