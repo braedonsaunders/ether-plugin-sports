@@ -1510,12 +1510,15 @@ test("auto-selects live groups independently across Ether and M3U providers", ()
         channels: [
           {
             id: "ch-nhl",
+            sourceId: "eth-1",
             name: "NHL Center Ice 1: Bruins vs Leafs",
             group: "CA | NHL Center Ice",
-            streamRef: "ref-nhl",
+            enabled: true,
+            streamRef: "livetv-ref://eth-1/xt:101",
           },
         ],
         nextCursor: "",
+        truncated: false,
       }),
     };
     const m3u = [
@@ -1742,6 +1745,10 @@ test("Overview nowPlaying gates broadcastLabel by broadcastDisplay while preserv
       filterMode: "all",
       eventLeadHours: 6,
     };
+
+    const warm = handle({ path: "/ether/channels.json", settings: base });
+    assert.equal(warm.status, 200);
+    assert.equal(((warm.body as any).channels as any[]).length, 2);
 
     const velaOnly = handle({ path: "/ether/view/overview", settings: { ...base, broadcastDisplay: "vela_only" } });
     const vLive = ((velaOnly.body as any).data.liveRows as any[])[0];

@@ -1245,9 +1245,9 @@ test("stale current scoreboard failure does not overwrite fresh dated scoreboard
   const host = createMockHost({
     nowMs: Date.parse("2026-11-22T15:00Z"),
     settings: { leagues: ["nfl"], region: "us" },
-    resolver: (url) => {
-      if (!url.includes("football/nfl/scoreboard")) return null;
-      if (run === 1 && !url.includes("dates=")) {
+    httpOverride: (req) => {
+      if (!req.url.includes("football/nfl/scoreboard")) return null;
+      if (run === 1 && !req.url.includes("dates=")) {
         return { status: 503, headers: {}, body: "" };
       }
       const next = structuredClone(ev);
@@ -1283,9 +1283,9 @@ test("non-current F1 event detail resolves from cached detail and saved evdate a
   const host = createMockHost({
     nowMs: Date.parse("2026-06-14T12:00:00Z"),
     settings: { leagues: ["f1"], region: "us" },
-    resolver: (url) => {
-      if (!url.includes("racing/leaderboard")) return null;
-      if (url.includes("dates=20260614")) {
+    httpOverride: (req) => {
+      if (!req.url.includes("racing/leaderboard")) return null;
+      if (req.url.includes("dates=20260614")) {
         return { status: 200, headers: {}, body: JSON.stringify({ ...f1Raw, events: [target] }) };
       }
       // Current scoreboard does NOT contain this non-current race.
@@ -1311,49 +1311,45 @@ test("non-current F1 event detail resolves from cached detail and saved evdate a
 });
 
 test("boxing calendar entry without end time enters live state then results pending after 6h", () => {
-  const calendarNoEnd = `BEGIN:VCALENDAR
-BEGIN:VEVENT
-DTSTART:20261121T200000Z
-SUMMARY:Fighter Alpha vs. Fighter Beta
-END:VEVENT
-END:VCALENDAR`;
-  const schedule = JSON.stringify([
-    {
-      date: "2026-11-21",
-      title: "Alpha vs Beta",
-      broadcasters: ["DAZN"],
-      bouts: [{ fighters: ["Fighter Alpha", "Fighter Beta"] }],
-    },
-  ]);
+  const calendarObj = JSON.parse(
+    loadFixture("boxing-calendar.html").replace(/^<script[^>]*>\s*/i, "").replace(/\s*<\/script>\s*$/i, ""),
+  );
+  delete calendarObj["@graph"][0].endDate;
+  const calendarNoEnd = `<script type="application/ld+json">${JSON.stringify(calendarObj)}</script>`;
+  const schedule = loadFixture("boxing-schedule.json");
+
   const makeBoxingHandler = (nowIso: string) => {
     const host = createMockHost({
       nowMs: Date.parse(nowIso),
       settings: { leagues: ["boxing"], region: "us" },
-      resolver: (url) => {
-        if (url.includes("sync2cal.com")) return { status: 200, headers: {}, body: calendarNoEnd };
-        if (url.includes("openboxing.org") && url.includes("results")) return { status: 200, headers: {}, body: "[]" };
-        if (url.includes("openboxing.org")) return { status: 200, headers: {}, body: schedule };
+      httpOverride: (req) => {
+        if (req.url.includes("www.sync2cal.com")) return { status: 200, headers: {}, body: calendarNoEnd };
+        if (req.url.includes("www.espn.com")) return { status: 200, headers: {}, body: schedule };
+        if (req.url.includes("openboxing.org")) return { status: 200, headers: {}, body: "[]" };
         return null;
       },
     });
     return createSportsHandler({ getEther: () => host.ether, now: host.now });
   };
 
-  const during = makeBoxingHandler("2026-11-21T21:00:00Z")({
+  // Fury vs Joshua startDate is 2026-12-12T01:30:00Z with no endDate (6h fallback -> 07:30Z).
+  const during = makeBoxingHandler("2026-12-12T02:30:00Z")({
     method: "GET",
     path: "/ether/v1/live/sports/events",
-    query: { league: "boxing", from: "2026-11-21", to: "2026-11-22" },
+    query: { league: "boxing", from: "2026-12-11", to: "2026-12-13" },
   });
-  const liveEv = (during.body as EventsResponse).events[0];
+  const liveEv = (during.body as EventsResponse).events.find((e) => e.title.includes("Tyson Fury"));
+  assert.ok(liveEv, "expected Tyson Fury card during broadcast");
   assert.equal(liveEv.status.state, "in");
   assert.equal(liveEv.status.detail, "Scheduled broadcast");
 
-  const after = makeBoxingHandler("2026-11-22T02:30:00Z")({
+  const after = makeBoxingHandler("2026-12-12T08:00:00Z")({
     method: "GET",
     path: "/ether/v1/live/sports/events",
-    query: { league: "boxing", from: "2026-11-21", to: "2026-11-22" },
+    query: { league: "boxing", from: "2026-12-11", to: "2026-12-13" },
   });
-  const postEv = (after.body as EventsResponse).events[0];
+  const postEv = (after.body as EventsResponse).events.find((e) => e.title.includes("Tyson Fury"));
+  assert.ok(postEv, "expected Tyson Fury card after broadcast");
   assert.equal(postEv.status.state, "post");
   assert.equal(postEv.status.detail, "Results pending");
 });
