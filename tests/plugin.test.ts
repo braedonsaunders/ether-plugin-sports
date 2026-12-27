@@ -1771,11 +1771,11 @@ test("Overview nowPlaying gates broadcastLabel by broadcastDisplay while preserv
     assert.ok(String(lLive.nowPlaying).includes("ESPN"), `live_only live nowPlaying must include broadcast: ${lLive.nowPlaying}`);
     assert.ok(!String(lUp.nowPlaying).includes("TNT"), `live_only upcoming nowPlaying must omit broadcast: ${lUp.nowPlaying}`);
 
-    const allMode = handle({ path: "/ether/view/overview", settings: { ...base, broadcastDisplay: "all" } });
-    const aLive = ((allMode.body as any).data.liveRows as any[])[0];
-    const aUp = ((allMode.body as any).data.upcomingRows as any[])[0];
-    assert.ok(String(aLive.nowPlaying).includes("ESPN"), `all live nowPlaying must include broadcast: ${aLive.nowPlaying}`);
-    assert.ok(String(aUp.nowPlaying).includes("TNT"), `all upcoming nowPlaying must include broadcast: ${aUp.nowPlaying}`);
+    const statusMode = handle({ path: "/ether/view/overview", settings: { ...base, broadcastDisplay: "status" } });
+    const aLive = ((statusMode.body as any).data.liveRows as any[])[0];
+    const aUp = ((statusMode.body as any).data.upcomingRows as any[])[0];
+    assert.ok(String(aLive.nowPlaying).includes("ESPN"), `status live nowPlaying must include broadcast: ${aLive.nowPlaying}`);
+    assert.ok(String(aUp.nowPlaying).includes("TNT"), `status upcoming nowPlaying must include broadcast: ${aUp.nowPlaying}`);
   } finally {
     (globalThis as any).ether.livetv = prevLiveTV;
   }

@@ -5050,7 +5050,7 @@ export function handle(req: Request) {
       const broadcastLabel = (c.liveMeta?.broadcasts || []).slice(0, 2).join(" / ");
       const baseNowPlaying = c.statusDetail || (isLiveRow ? "Live" : "Scheduled");
       const showBroadcastInStatus =
-        sportsCfg.broadcastDisplay === "all" ||
+        sportsCfg.broadcastDisplay === "status" ||
         (sportsCfg.broadcastDisplay === "live_only" && isLiveRow);
       const nowPlaying =
         showBroadcastInStatus &&
