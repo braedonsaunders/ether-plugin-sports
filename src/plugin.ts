@@ -3379,46 +3379,59 @@ function updateKnownAndAutoGroups(
 }
 
 function discoverGroupsForSources(cfg: ResolvedSourceConfig, nowMs: number, fastOnly: boolean): string[] {
-  const discovered: string[] = [];
+  const etherDiscovered: string[] = [];
   for (const src of cfg.sources) {
     if (src.kind === "ether") {
       for (const g of src.groups) {
-        if (g.name && !(cfg.hideAdultGroups && (g.adult || isAdultGroup(g.name)))) discovered.push(g.name);
+        if (g.name && !(cfg.hideAdultGroups && (g.adult || isAdultGroup(g.name)))) etherDiscovered.push(g.name);
       }
     }
   }
+  const externalDiscovered: string[] = [];
+  const hasExternal = cfg.m3uSources.length > 0 || cfg.xtreamSources.length > 0;
   const cacheKey = `discovered_groups_v1_${cfg.sourcesSig}`;
-  const cached = fastOnly
-    ? readKvJsonStale<string[]>(cacheKey, 7 * 24 * 3600 * 1000, nowMs)
-    : readKvJson<string[]>(cacheKey, DISCOVERED_GROUPS_TTL_MS, nowMs);
-  if (cached && cached.length > 0) {
-    return sortDiscoveredGroups([...discovered, ...cached], cfg.selectedGroups);
-  }
-  if (fastOnly) {
-    const firstXtream = cfg.xtreamSources[0];
-    if (firstXtream) {
-      try {
-        discovered.push(...fetchXtreamCategoriesOnly(firstXtream.server, firstXtream.username, firstXtream.password, 600));
-      } catch {
-        // Ignore slow/unreachable source inside 2s /ether/options deadline.
-      }
-    }
-  } else {
-    for (const src of cfg.sources) {
-      if (src.kind === "ether") continue;
-      try {
-        if (src.kind === "xtream") {
-          discovered.push(...fetchXtreamCategoriesOnly(src.server, src.username, src.password));
-        } else {
-          discovered.push(...parseM3uFeeds(src.url, nowMs, [], cfg.hideAdultGroups).sourceGroups);
+  const extKey = `external_groups_v1_${cfg.sourcesSig}`;
+  if (hasExternal) {
+    const extCached = fastOnly
+      ? readKvJsonStale<string[]>(extKey, 7 * 24 * 3600 * 1000, nowMs)
+      : readKvJson<string[]>(extKey, DISCOVERED_GROUPS_TTL_MS, nowMs);
+    if (extCached && extCached.length > 0) {
+      externalDiscovered.push(...extCached);
+    } else if (fastOnly) {
+      const firstXtream = cfg.xtreamSources[0];
+      if (firstXtream) {
+        try {
+          externalDiscovered.push(...fetchXtreamCategoriesOnly(firstXtream.server, firstXtream.username, firstXtream.password, 600));
+        } catch {
+          // Ignore slow/unreachable source inside 2s /ether/options deadline.
         }
-      } catch {
-        // Ignore failed or slow source during discovery.
+      }
+      if (externalDiscovered.length === 0) {
+        const cached = readKvJsonStale<string[]>(cacheKey, 7 * 24 * 3600 * 1000, nowMs);
+        if (cached && cached.length > 0) {
+          externalDiscovered.push(...cached);
+        }
+      }
+    } else {
+      for (const src of cfg.sources) {
+        if (src.kind === "ether") continue;
+        try {
+          if (src.kind === "xtream") {
+            externalDiscovered.push(...fetchXtreamCategoriesOnly(src.server, src.username, src.password));
+          } else {
+            externalDiscovered.push(...parseM3uFeeds(src.url, nowMs, [], cfg.hideAdultGroups).sourceGroups);
+          }
+        } catch {
+          // Ignore failed or slow source during discovery.
+        }
+      }
+      if (externalDiscovered.length > 0) {
+        writeKvJson(extKey, sortDiscoveredGroups(externalDiscovered, []), nowMs);
       }
     }
   }
-  const sorted = sortDiscoveredGroups(discovered, cfg.selectedGroups);
-  if (sorted.length > 0) {
+  const sorted = sortDiscoveredGroups([...etherDiscovered, ...externalDiscovered], cfg.selectedGroups);
+  if (!fastOnly && sorted.length > 0) {
     writeKvJson(cacheKey, sorted, nowMs);
   }
   return sorted;
@@ -3965,6 +3978,7 @@ function getLineup(req: Request, bypassCache = false, opts?: { bypassEspn?: bool
   const feeds: ParsedFeed[] = [];
   let rawCount = 0;
   const rawSourceGroups: string[] = [];
+  const externalSourceGroups: string[] = [];
   const autoCandidateGroups: string[] = [];
   let anySucceeded = false;
 
@@ -4002,6 +4016,7 @@ function getLineup(req: Request, bypassCache = false, opts?: { bypassEspn?: bool
         rawCount += res.rawCount;
         for (let i = 0; i < res.sourceGroups.length; i++) {
           rawSourceGroups.push(res.sourceGroups[i]);
+          externalSourceGroups.push(res.sourceGroups[i]);
           autoCandidateGroups.push(res.sourceGroups[i]);
         }
         if (sourceStrategy === "failover" && (res.feeds.length > 0 || (!usingAutoSelectedGroups && selectedGroups.length === 0 && res.sourceGroups.length > 0))) {
@@ -4031,6 +4046,7 @@ function getLineup(req: Request, bypassCache = false, opts?: { bypassEspn?: bool
         rawCount += res.rawCount;
         for (let i = 0; i < res.sourceGroups.length; i++) {
           rawSourceGroups.push(res.sourceGroups[i]);
+          externalSourceGroups.push(res.sourceGroups[i]);
           autoCandidateGroups.push(res.sourceGroups[i]);
         }
         if (sourceStrategy === "failover" && (res.feeds.length > 0 || (!usingAutoSelectedGroups && selectedGroups.length === 0 && res.sourceGroups.length > 0))) {
@@ -4047,6 +4063,9 @@ function getLineup(req: Request, bypassCache = false, opts?: { bypassEspn?: bool
   }
 
   updateKnownAndAutoGroups(sourcesSig, autoCandidateGroups, autoIncludeNewGroups, hideAdultGroups, marketScope);
+  if (externalSourceGroups.length > 0) {
+    writeKvJson(`external_groups_v1_${sourcesSig}`, sortDiscoveredGroups(externalSourceGroups, []), nowMs);
+  }
   const sourceGroups = sortDiscoveredGroups(rawSourceGroups, selectedGroups);
   const bypassEspn = Boolean(opts?.bypassEspn);
   const tickarrEnabled = getSetting(req, "tickarrMode", "on") === "on";
@@ -4740,9 +4759,14 @@ export function handle(req: Request) {
         else nonAdultGroupNames.add(low);
       }
     }
+    const extCached = readKvJsonStale<string[]>(`external_groups_v1_${cfg.sourcesSig}`, 7 * 24 * 3600 * 1000, Date.now());
+    const externalGroupNames = new Set<string>(
+      Array.isArray(extCached) ? extCached.map((g) => String(g).toLowerCase()) : [],
+    );
     const groups = discoverGroupsForSources(cfg, Date.now(), true).filter((g) => {
       const low = g.toLowerCase();
-      if (cfg.hideAdultGroups && (isAdultGroup(g) || (adultGroupNames.has(low) && !nonAdultGroupNames.has(low)))) return false;
+      const isEtherAdultOnly = adultGroupNames.has(low) && !nonAdultGroupNames.has(low) && !externalGroupNames.has(low);
+      if (cfg.hideAdultGroups && (isAdultGroup(g) || isEtherAdultOnly)) return false;
       if (q && !low.includes(q)) return false;
       return true;
     });
@@ -4751,7 +4775,7 @@ export function handle(req: Request) {
       status: 200,
       body: sorted.map((g) => {
         const low = g.toLowerCase();
-        const isExcludedOnly = excludedGroupNames.has(low) && !enabledGroupNames.has(low);
+        const isExcludedOnly = excludedGroupNames.has(low) && !enabledGroupNames.has(low) && !externalGroupNames.has(low);
         return {
           value: g,
           label: isExcludedOnly ? `${g} (excluded in Live TV)` : g,

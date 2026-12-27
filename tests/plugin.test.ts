@@ -1679,6 +1679,57 @@ test("options route honors Ether provider adult flag when hideAdultGroups is ena
   }
 });
 
+test("options route preserves external M3U group sharing name with adult-flagged Ether group", () => {
+  resetMocks();
+  const prevLiveTV = (globalThis as any).ether.livetv;
+  try {
+    (globalThis as any).ether.livetv = {
+      sources: () => [
+        {
+          id: "eth-mixed-adult",
+          name: "EtherMixed",
+          kind: "xtream",
+          groups: [
+            { name: "Premium Events", count: 5, excluded: true, adult: true },
+            { name: "Hidden Adult Only", count: 3, excluded: true, adult: true },
+          ],
+        },
+      ],
+      channels: () => ({ channels: [], nextCursor: "" }),
+    };
+    const m3u = [
+      "#EXTM3U",
+      '#EXTINF:-1 group-title="Premium Events",NBA: Lakers vs Warriors',
+      "https://ext.example.com/premium.m3u8",
+    ].join("\n");
+    mockFetchImpl = (req) => ({
+      status: 200,
+      body: req.url.includes("tickarr") ? JSON.stringify({ events: [] }) : m3u,
+    });
+    mockFetchManyImpl = (reqs) => reqs.map(() => ({ status: 200, body: JSON.stringify({ events: [] }) }));
+
+    const settings = {
+      m3uUrl: "https://ext.example.com/list.m3u",
+      hideAdultGroups: true,
+      selectedGroups: [],
+      autoSelectLiveGroups: true,
+      filterMode: "all",
+    };
+    const refresh = handle({ path: "/ether/channels.json", settings });
+    assert.equal(refresh.status, 200);
+
+    const opts = handle({ path: "/ether/options/selectedGroups", settings });
+    assert.equal(opts.status, 200);
+    const items = opts.body as { value: string; label: string }[];
+    const shared = items.find((o) => o.value === "Premium Events");
+    assert.ok(shared, "shared non-adult M3U group must stay selectable in options");
+    assert.equal(shared.label, "Premium Events");
+    assert.ok(!items.some((o) => o.value === "Hidden Adult Only"), "Ether-only adult group must remain hidden");
+  } finally {
+    (globalThis as any).ether.livetv = prevLiveTV;
+  }
+});
+
 test("Overview nowPlaying gates broadcastLabel by broadcastDisplay while preserving drawer field", () => {
   resetMocks();
   const prevLiveTV = (globalThis as any).ether.livetv;
