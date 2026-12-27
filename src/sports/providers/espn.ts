@@ -1855,6 +1855,24 @@ function buildFallbackEventDetailTables(
   return tables;
 }
 
+function buildScoreboardDetail(
+  league: LeagueConfig,
+  leagueRef: LeagueRef,
+  rawEv: RawEspnEvent,
+  region: string,
+  nowMs: number,
+  broadcastDisplay: BroadcastDisplayMode,
+): LiveEventDetail | null {
+  const base = mapScoreboardEvent(league, leagueRef, rawEv, region, nowMs, broadcastDisplay);
+  if (!base) return null;
+  const tables = buildFallbackEventDetailTables(league, rawEv);
+  const links = extractLinks(rawEv.links);
+  const detail: LiveEventDetail = { ...base };
+  if (tables.length > 0) detail.tables = tables;
+  if (links && links.length > 0) detail.links = links;
+  return detail;
+}
+
 function statLookup(
   stats: RawEspnStandingStat[] | undefined,
   names: string[],
@@ -2165,12 +2183,14 @@ export class EspnSportsProvider implements SportsProvider {
     }
 
     const collected = new Map<string, LiveEvent>();
+    const freshIds = new Set<string>();
     const toFetch: FetchSlot[] = [];
 
     for (const league of targetLeagues) {
       if (league.id === "boxing") {
         for (const { tables: _tables, ...event } of getBoxingCards(league, query.region, rt, mode)) {
           collected.set(event.id, event);
+          freshIds.add(event.id);
         }
         continue;
       }
@@ -2181,6 +2201,7 @@ export class EspnSportsProvider implements SportsProvider {
         if (cached?.fresh) {
           for (const ev of cached.value) {
             collected.set(ev.id, ev);
+            freshIds.add(ev.id);
           }
           continue;
         }
@@ -2210,7 +2231,9 @@ export class EspnSportsProvider implements SportsProvider {
             error: res && "error" in res ? res.error.message : undefined,
           });
           if (slot.stale) {
-            for (const ev of slot.stale) collected.set(ev.id, ev);
+            for (const ev of slot.stale) {
+              if (!freshIds.has(ev.id)) collected.set(ev.id, ev);
+            }
           }
           continue;
         }
@@ -2218,7 +2241,8 @@ export class EspnSportsProvider implements SportsProvider {
           const parsed = JSON.parse(res.body) as RawEspnScoreboard;
           const leagueRef = buildLeagueRef(slot.league, parsed);
           const mapped: LiveEvent[] = [];
-          for (const rawEv of parsed.events || []) {
+          const rawEvents = parsed.events || [];
+          for (const rawEv of rawEvents) {
             const ev = mapScoreboardEvent(
               slot.league,
               leagueRef,
@@ -2231,8 +2255,37 @@ export class EspnSportsProvider implements SportsProvider {
           }
           const ttlMs = computeScoreboardTtlMs(mapped, nowMs);
           rt.cache.write(slot.cacheKey, mapped, ttlMs);
+          if (!slot.league.supportsSummary) {
+            for (const rawEv of rawEvents) {
+              const rawId = String(rawEv.id ?? "");
+              if (!rawId) continue;
+              const detail = buildScoreboardDetail(
+                slot.league,
+                leagueRef,
+                rawEv,
+                query.region,
+                nowMs,
+                mode,
+              );
+              if (detail) {
+                rt.cache.write(
+                  `ev:${slot.league.id}:${rawId}:${query.region}${modeSuffix}`,
+                  detail,
+                  ttlMs,
+                );
+                if (slot.dateKey !== "current") {
+                  rt.cache.write(
+                    `evdate:${slot.league.id}:${rawId}`,
+                    slot.dateKey,
+                    7 * 24 * 3_600_000,
+                  );
+                }
+              }
+            }
+          }
           for (const ev of mapped) {
             collected.set(ev.id, ev);
+            freshIds.add(ev.id);
           }
         } catch (err) {
           rt.log?.("warn", "ESPN scoreboard parse failed", {
@@ -2240,7 +2293,9 @@ export class EspnSportsProvider implements SportsProvider {
             error: err instanceof Error ? err.message : String(err),
           });
           if (slot.stale) {
-            for (const ev of slot.stale) collected.set(ev.id, ev);
+            for (const ev of slot.stale) {
+              if (!freshIds.has(ev.id)) collected.set(ev.id, ev);
+            }
           }
         }
       }
@@ -2472,32 +2527,38 @@ export class EspnSportsProvider implements SportsProvider {
     broadcastDisplay: BroadcastDisplayMode = "vela_only",
   ): LiveEventDetail | null {
     const nowMs = rt.now();
-    const [res] = fetchManyBounded(rt.http, [
-      { method: "GET", url: scoreboardUrl(league, "current") },
-    ]);
-    if (!res || "error" in res || res.status !== 200) {
-      return stale;
+    const savedDate = rt.cache.read<string>(`evdate:${league.id}:${rawEventId}`)?.value;
+    const dateKeys = savedDate && savedDate !== "current" ? [savedDate, "current"] : ["current"];
+    const responses = fetchManyBounded(
+      rt.http,
+      dateKeys.map((dk) => ({ method: "GET", url: scoreboardUrl(league, dk) })),
+    );
+    for (const res of responses) {
+      if (!res || "error" in res || res.status !== 200) {
+        continue;
+      }
+      try {
+        const parsed = JSON.parse(res.body) as RawEspnScoreboard;
+        const rawEv = (parsed.events || []).find((e) => String(e.id) === rawEventId);
+        if (!rawEv) continue;
+        const leagueRef = buildLeagueRef(league, parsed);
+        const detail = buildScoreboardDetail(
+          league,
+          leagueRef,
+          rawEv,
+          region,
+          nowMs,
+          broadcastDisplay,
+        );
+        if (!detail) continue;
+        const ttlMs = isLiveState(detail.status.state) ? TTL_LIVE_MS : TTL_IDLE_MS;
+        rt.cache.write(cacheKey, detail, ttlMs);
+        return detail;
+      } catch {
+        continue;
+      }
     }
-    try {
-      const parsed = JSON.parse(res.body) as RawEspnScoreboard;
-      const rawEv = (parsed.events || []).find((e) => String(e.id) === rawEventId);
-      if (!rawEv) return stale;
-      const leagueRef = buildLeagueRef(league, parsed);
-      const base = mapScoreboardEvent(league, leagueRef, rawEv, region, nowMs, broadcastDisplay);
-      if (!base) return stale;
-
-      const tables = buildFallbackEventDetailTables(league, rawEv);
-      const links = extractLinks(rawEv.links);
-      const detail: LiveEventDetail = { ...base };
-      if (tables.length > 0) detail.tables = tables;
-      if (links && links.length > 0) detail.links = links;
-
-      const ttlMs = isLiveState(base.status.state) ? TTL_LIVE_MS : TTL_IDLE_MS;
-      rt.cache.write(cacheKey, detail, ttlMs);
-      return detail;
-    } catch {
-      return stale;
-    }
+    return stale;
   }
 
   getEntities(query: EntitiesQuery, rt: ProviderRuntime): LiveEntity[] {

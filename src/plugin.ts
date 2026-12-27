@@ -3383,7 +3383,7 @@ function discoverGroupsForSources(cfg: ResolvedSourceConfig, nowMs: number, fast
   for (const src of cfg.sources) {
     if (src.kind === "ether") {
       for (const g of src.groups) {
-        if (g.name) discovered.push(g.name);
+        if (g.name && !(cfg.hideAdultGroups && (g.adult || isAdultGroup(g.name)))) discovered.push(g.name);
       }
     }
   }
@@ -3784,7 +3784,16 @@ function computeLineupCacheKey(req: Request, cfg?: ResolvedSourceConfig): string
     .join(";");
   const rulesSig = resolved.categoryRules.map((r) => `${r.sourceGroupLower}=>${r.targetCategory}`).join(",");
   const manualGroupSig = resolved.manuallySelectedGroups.join(",");
-  const groupSig = `${resolved.selectedGroups.join(",")}|manual:${manualGroupSig}|${rulesSig}|${resolved.hideAdultGroups ? "1" : "0"}|${resolved.autoIncludeNewGroups ? "1" : "0"}|${resolved.autoSelectLiveGroups ? "1" : "0"}`;
+  const activeGroupSig = resolved.usingAutoSelectedGroups
+    ? `auto:${resolved.sources
+        .filter((s): s is EtherSourceEntry => s.kind === "ether")
+        .flatMap((s) =>
+          s.groups.map((g) => `${s.id}:${g.name}:${g.excluded ? "1" : "0"}:${g.adult ? "1" : "0"}`),
+        )
+        .sort()
+        .join(",")}`
+    : resolved.selectedGroups.join(",");
+  const groupSig = `${activeGroupSig}|manual:${manualGroupSig}|${rulesSig}|${resolved.hideAdultGroups ? "1" : "0"}|${resolved.autoIncludeNewGroups ? "1" : "0"}|${resolved.autoSelectLiveGroups ? "1" : "0"}`;
   return `lineup_v33_${getSetting(req, "tickarrMode", "on") === "on" ? "1" : "0"}_${fnv1aHex(`${resolved.sourceStrategy}|${sourceSig}|${groupSig}|${startNo}|${groupMode}|${filterMode}|${marketScope}|${eventDedupeMode}|${leadHours}|${afterHours}`)}`;
 }
 
@@ -3975,14 +3984,14 @@ function getLineup(req: Request, bypassCache = false, opts?: { bypassEspn?: bool
         rawCount += res.rawCount;
         for (let i = 0; i < res.sourceGroups.length; i++) rawSourceGroups.push(res.sourceGroups[i]);
         for (const g of src.groups) {
-          if (g.name && !g.excluded) autoCandidateGroups.push(g.name);
+          if (g.name && !g.excluded && !(hideAdultGroups && (g.adult || isAdultGroup(g.name)))) autoCandidateGroups.push(g.name);
         }
-        if (sourceStrategy === "failover" && (res.feeds.length > 0 || (selectedGroups.length === 0 && res.sourceGroups.length > 0))) {
+        if (sourceStrategy === "failover" && (res.feeds.length > 0 || (!usingAutoSelectedGroups && selectedGroups.length === 0 && res.sourceGroups.length > 0))) {
           break;
         }
       } else if (src.kind === "m3u") {
         mark(`M3U (${src.label})`);
-        const res = parseM3uFeeds(src.url, nowMs, selectedGroups, hideAdultGroups, 55000, marketScope, usingAutoSelectedGroups);
+        const res = parseM3uFeeds(src.url, nowMs, usingAutoSelectedGroups ? [] : selectedGroups, hideAdultGroups, 55000, marketScope, usingAutoSelectedGroups);
         for (let i = 0; i < res.feeds.length; i++) {
           const f = res.feeds[i];
           f.sourcePriority = src.priority;
@@ -3995,7 +4004,7 @@ function getLineup(req: Request, bypassCache = false, opts?: { bypassEspn?: bool
           rawSourceGroups.push(res.sourceGroups[i]);
           autoCandidateGroups.push(res.sourceGroups[i]);
         }
-        if (sourceStrategy === "failover" && (res.feeds.length > 0 || (selectedGroups.length === 0 && res.sourceGroups.length > 0))) {
+        if (sourceStrategy === "failover" && (res.feeds.length > 0 || (!usingAutoSelectedGroups && selectedGroups.length === 0 && res.sourceGroups.length > 0))) {
           break;
         }
       } else {
@@ -4006,7 +4015,7 @@ function getLineup(req: Request, bypassCache = false, opts?: { bypassEspn?: bool
           src.password,
           src.output,
           nowMs,
-          selectedGroups,
+          usingAutoSelectedGroups ? [] : selectedGroups,
           mark,
           hideAdultGroups,
           marketScope,
@@ -4024,7 +4033,7 @@ function getLineup(req: Request, bypassCache = false, opts?: { bypassEspn?: bool
           rawSourceGroups.push(res.sourceGroups[i]);
           autoCandidateGroups.push(res.sourceGroups[i]);
         }
-        if (sourceStrategy === "failover" && (res.feeds.length > 0 || (selectedGroups.length === 0 && res.sourceGroups.length > 0))) {
+        if (sourceStrategy === "failover" && (res.feeds.length > 0 || (!usingAutoSelectedGroups && selectedGroups.length === 0 && res.sourceGroups.length > 0))) {
           break;
         }
       }
@@ -4718,6 +4727,8 @@ export function handle(req: Request) {
     const q = String(Array.isArray(rawQ) ? rawQ[0] ?? "" : rawQ ?? "").trim().toLowerCase();
     const excludedGroupNames = new Set<string>();
     const enabledGroupNames = new Set<string>();
+    const adultGroupNames = new Set<string>();
+    const nonAdultGroupNames = new Set<string>();
     for (const src of cfg.sources) {
       if (src.kind !== "ether") continue;
       for (const g of src.groups) {
@@ -4725,11 +4736,14 @@ export function handle(req: Request) {
         const low = g.name.toLowerCase();
         if (g.excluded) excludedGroupNames.add(low);
         else enabledGroupNames.add(low);
+        if (g.adult) adultGroupNames.add(low);
+        else nonAdultGroupNames.add(low);
       }
     }
     const groups = discoverGroupsForSources(cfg, Date.now(), true).filter((g) => {
-      if (cfg.hideAdultGroups && isAdultGroup(g)) return false;
-      if (q && !g.toLowerCase().includes(q)) return false;
+      const low = g.toLowerCase();
+      if (cfg.hideAdultGroups && (isAdultGroup(g) || (adultGroupNames.has(low) && !nonAdultGroupNames.has(low)))) return false;
+      if (q && !low.includes(q)) return false;
       return true;
     });
     const sorted = sortDiscoveredGroups(groups, cfg.selectedGroups);
@@ -4984,7 +4998,7 @@ export function handle(req: Request) {
       if (cached) {
         channels = cached.channels;
         espnMatchedCount = cached.espnMatchedCount;
-      } else if (cfg.hasAnySource && cfg.selectedGroups.length > 0) {
+      } else if (cfg.hasAnySource && (cfg.selectedGroups.length > 0 || cfg.usingAutoSelectedGroups)) {
         notice = "$t:overview_warming";
       }
     } catch {
@@ -5035,8 +5049,13 @@ export function handle(req: Request) {
       const isDelayed = isLiveRow && c.liveMeta?.state === "delayed";
       const broadcastLabel = (c.liveMeta?.broadcasts || []).slice(0, 2).join(" / ");
       const baseNowPlaying = c.statusDetail || (isLiveRow ? "Live" : "Scheduled");
+      const showBroadcastInStatus =
+        sportsCfg.broadcastDisplay === "all" ||
+        (sportsCfg.broadcastDisplay === "live_only" && isLiveRow);
       const nowPlaying =
-        broadcastLabel && !baseNowPlaying.toLowerCase().includes(broadcastLabel.toLowerCase())
+        showBroadcastInStatus &&
+        broadcastLabel &&
+        !baseNowPlaying.toLowerCase().includes(broadcastLabel.toLowerCase())
           ? `${baseNowPlaying} · ${broadcastLabel}`
           : baseNowPlaying;
       const streamRows = c.streams.slice(0, 16).map((s, idx) => {

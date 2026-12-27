@@ -1233,3 +1233,127 @@ test("standingsDefaultLeague supports preferred league, auto live-first selectio
   const okRes = cfg.handle({ method: "POST", path: "/ether/configure", body: { standingsDefaultLeague: "auto" } });
   assert.equal(okRes.status, 200);
 });
+
+test("stale current scoreboard failure does not overwrite fresh dated scoreboard result", () => {
+  const nflRaw = loadJSON("./fixtures/scoreboard-nfl.json") as { events: any[] };
+  const ev = structuredClone(nflRaw.events[0]);
+  ev.date = "2026-11-22T13:30Z";
+  ev.competitions[0].date = ev.date;
+  ev.competitions[0].startDate = ev.date;
+
+  let run = 0;
+  const host = createMockHost({
+    nowMs: Date.parse("2026-11-22T15:00Z"),
+    settings: { leagues: ["nfl"], region: "us" },
+    resolver: (url) => {
+      if (!url.includes("football/nfl/scoreboard")) return null;
+      if (run === 1 && !url.includes("dates=")) {
+        return { status: 503, headers: {}, body: "" };
+      }
+      const next = structuredClone(ev);
+      const state = run === 0 ? "in" : "post";
+      next.status = { type: { id: state === "in" ? "2" : "3", name: state, state, completed: state === "post", shortDetail: state === "in" ? "Live" : "Final" } };
+      next.competitions[0].status = next.status;
+      return { status: 200, headers: {}, body: JSON.stringify({ ...nflRaw, events: [next] }) };
+    },
+  });
+  const handle = createSportsHandler({ getEther: () => host.ether, now: host.now });
+
+  // Run 0 populates both dated and current caches with state="in".
+  const first = handle({ method: "GET", path: "/ether/v1/live/sports/events", query: { league: "nfl", from: "2026-11-22", to: "2026-11-23" } });
+  assert.equal((first.body as EventsResponse).events[0].status.state, "in");
+
+  // Run 1: dated returns fresh "post", current fails with 503; stale "in" must NOT overwrite fresh "post".
+  run = 1;
+  host.advance(20_000);
+  const second = handle({ method: "GET", path: "/ether/v1/live/sports/events", query: { league: "nfl", from: "2026-11-22", to: "2026-11-23" } });
+  assert.equal((second.body as EventsResponse).events[0].status.state, "post");
+});
+
+test("non-current F1 event detail resolves from cached detail and saved evdate after TTL expiry", () => {
+  const f1Raw = loadJSON("./fixtures/scoreboard-f1.json") as { events: any[] };
+  const target = structuredClone(f1Raw.events[0]);
+  target.id = "999000111";
+  target.date = "2026-06-14T14:00:00Z";
+  if (target.competitions?.[0]) {
+    target.competitions[0].date = target.date;
+    target.competitions[0].startDate = target.date;
+  }
+
+  const host = createMockHost({
+    nowMs: Date.parse("2026-06-14T12:00:00Z"),
+    settings: { leagues: ["f1"], region: "us" },
+    resolver: (url) => {
+      if (!url.includes("racing/leaderboard")) return null;
+      if (url.includes("dates=20260614")) {
+        return { status: 200, headers: {}, body: JSON.stringify({ ...f1Raw, events: [target] }) };
+      }
+      // Current scoreboard does NOT contain this non-current race.
+      return { status: 200, headers: {}, body: JSON.stringify({ ...f1Raw, events: [] }) };
+    },
+  });
+  const handle = createSportsHandler({ getEther: () => host.ether, now: host.now });
+
+  const list = handle({ method: "GET", path: "/ether/v1/live/sports/events", query: { league: "f1", from: "2026-06-14", to: "2026-06-15" } });
+  const evId = (list.body as EventsResponse).events.find((e) => e.id.endsWith("999000111"))?.id;
+  assert.ok(evId, "expected dated F1 event in list");
+
+  // Cached detail hit
+  const detailCached = handle({ method: "GET", path: `/ether/v1/live/sports/events/${evId}` });
+  assert.equal(detailCached.status, 200);
+  assert.equal((detailCached.body as LiveEventDetail).id, evId);
+
+  // Expire detail cache TTL, keep evdate cache; must refetch dated scoreboard and resolve.
+  host.kv.delete("ev:f1:999000111:us");
+  const detailRefetched = handle({ method: "GET", path: `/ether/v1/live/sports/events/${evId}` });
+  assert.equal(detailRefetched.status, 200);
+  assert.equal((detailRefetched.body as LiveEventDetail).id, evId);
+});
+
+test("boxing calendar entry without end time enters live state then results pending after 6h", () => {
+  const calendarNoEnd = `BEGIN:VCALENDAR
+BEGIN:VEVENT
+DTSTART:20261121T200000Z
+SUMMARY:Fighter Alpha vs. Fighter Beta
+END:VEVENT
+END:VCALENDAR`;
+  const schedule = JSON.stringify([
+    {
+      date: "2026-11-21",
+      title: "Alpha vs Beta",
+      broadcasters: ["DAZN"],
+      bouts: [{ fighters: ["Fighter Alpha", "Fighter Beta"] }],
+    },
+  ]);
+  const makeBoxingHandler = (nowIso: string) => {
+    const host = createMockHost({
+      nowMs: Date.parse(nowIso),
+      settings: { leagues: ["boxing"], region: "us" },
+      resolver: (url) => {
+        if (url.includes("sync2cal.com")) return { status: 200, headers: {}, body: calendarNoEnd };
+        if (url.includes("openboxing.org") && url.includes("results")) return { status: 200, headers: {}, body: "[]" };
+        if (url.includes("openboxing.org")) return { status: 200, headers: {}, body: schedule };
+        return null;
+      },
+    });
+    return createSportsHandler({ getEther: () => host.ether, now: host.now });
+  };
+
+  const during = makeBoxingHandler("2026-11-21T21:00:00Z")({
+    method: "GET",
+    path: "/ether/v1/live/sports/events",
+    query: { league: "boxing", from: "2026-11-21", to: "2026-11-22" },
+  });
+  const liveEv = (during.body as EventsResponse).events[0];
+  assert.equal(liveEv.status.state, "in");
+  assert.equal(liveEv.status.detail, "Scheduled broadcast");
+
+  const after = makeBoxingHandler("2026-11-22T02:30:00Z")({
+    method: "GET",
+    path: "/ether/v1/live/sports/events",
+    query: { league: "boxing", from: "2026-11-21", to: "2026-11-22" },
+  });
+  const postEv = (after.body as EventsResponse).events[0];
+  assert.equal(postEv.status.state, "post");
+  assert.equal(postEv.status.detail, "Results pending");
+});

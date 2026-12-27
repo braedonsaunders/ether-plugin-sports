@@ -1492,3 +1492,277 @@ test("parseTitleTimestampMs parses tz-less 24h dates and explicit years, and fil
   assert.equal(isPlaceholderOrNonLive("ESPN+ 10: NBA Layup Lines @", false), true);
   assert.equal(isPlaceholderOrNonLive("NBA: Pre-game Shootaround", false), true);
 });
+
+test("auto-selects live groups independently across Ether and M3U providers", () => {
+  resetMocks();
+  const prevLiveTV = (globalThis as any).ether.livetv;
+  try {
+    (globalThis as any).ether.livetv = {
+      sources: () => [
+        {
+          id: "eth-1",
+          name: "Ether Src",
+          kind: "xtream",
+          groups: [{ name: "CA | NHL Center Ice", count: 1, excluded: false }],
+        },
+      ],
+      channels: () => ({
+        channels: [
+          {
+            id: "ch-nhl",
+            name: "NHL Center Ice 1: Bruins vs Leafs",
+            group: "CA | NHL Center Ice",
+            streamRef: "ref-nhl",
+          },
+        ],
+        nextCursor: "",
+      }),
+    };
+    const m3u = [
+      "#EXTM3U",
+      '#EXTINF:-1 group-title="USA | NBA League Pass",NBA League Pass 1: Celtics vs Lakers',
+      "https://b.example.com/nba.m3u8",
+    ].join("\n");
+    mockFetchImpl = (req) => ({
+      status: 200,
+      body: req.url.includes("tickarr") ? JSON.stringify({ events: [] }) : m3u,
+    });
+    mockFetchManyImpl = (reqs) => reqs.map(() => ({ status: 200, body: JSON.stringify({ events: [] }) }));
+
+    const res = handle({
+      path: "/ether/channels.json",
+      settings: {
+        m3uUrl: "https://b.example.com/list.m3u",
+        selectedGroups: [],
+        autoSelectLiveGroups: true,
+        sourceStrategy: "combine",
+        filterMode: "all",
+      },
+    });
+    assert.equal(res.status, 200);
+    const names = ((res.body as any).channels as { name: string }[]).map((c) => c.name);
+    assert.ok(names.some((n) => n.includes("Bruins vs. Leafs") || n.includes("NHL")), `expected NHL channel, got ${names.join(", ")}`);
+    assert.ok(names.some((n) => n.includes("Celtics vs. Lakers") || n.includes("NBA")), `expected NBA channel, got ${names.join(", ")}`);
+  } finally {
+    (globalThis as any).ether.livetv = prevLiveTV;
+  }
+});
+
+test("failover continues to backup provider when primary auto-selection finds zero event feeds", () => {
+  resetMocks();
+  const prevLiveTV = (globalThis as any).ether.livetv;
+  try {
+    (globalThis as any).ether.livetv = {
+      sources: () => [
+        {
+          id: "eth-empty",
+          name: "Primary",
+          kind: "xtream",
+          groups: [{ name: "USA | Movies", count: 10, excluded: false }],
+        },
+      ],
+      channels: () => ({ channels: [], nextCursor: "" }),
+    };
+    const backupM3u = [
+      "#EXTM3U",
+      '#EXTINF:-1 group-title="USA | NBA League Pass",NBA League Pass 1: Knicks vs Heat',
+      "https://backup.example.com/nba.m3u8",
+    ].join("\n");
+    mockFetchImpl = (req) => ({
+      status: 200,
+      body: req.url.includes("tickarr") ? JSON.stringify({ events: [] }) : backupM3u,
+    });
+    mockFetchManyImpl = (reqs) => reqs.map(() => ({ status: 200, body: JSON.stringify({ events: [] }) }));
+
+    const res = handle({
+      path: "/ether/channels.json",
+      settings: {
+        m3uUrl: "https://backup.example.com/list.m3u",
+        selectedGroups: [],
+        autoSelectLiveGroups: true,
+        sourceStrategy: "failover",
+        filterMode: "all",
+      },
+    });
+    assert.equal(res.status, 200);
+    assert.ok(fetchCalls.some((u) => u.includes("backup.example.com/list.m3u")), "backup M3U must be fetched");
+    const channels = (res.body as any).channels as { name: string }[];
+    assert.equal(channels.length, 1);
+    assert.ok(channels[0].name.includes("Knicks") || channels[0].name.includes("Heat"));
+  } finally {
+    (globalThis as any).ether.livetv = prevLiveTV;
+  }
+});
+
+test("M3U cold-start lineup cache key stays stable after auto-discovery", () => {
+  resetMocks();
+  const prevLiveTV = (globalThis as any).ether.livetv;
+  delete (globalThis as any).ether.livetv;
+  try {
+    const m3u = [
+      "#EXTM3U",
+      '#EXTINF:-1 group-title="USA | NBA League Pass",NBA League Pass 1: Nuggets vs Suns',
+      "https://m3u.example.com/nuggets.m3u8",
+    ].join("\n");
+    mockFetchImpl = (req) => ({
+      status: 200,
+      body: req.url.includes("tickarr") ? JSON.stringify({ events: [] }) : m3u,
+    });
+    mockFetchManyImpl = (reqs) => reqs.map(() => ({ status: 200, body: JSON.stringify({ events: [] }) }));
+
+    const settings = {
+      m3uUrl: "https://m3u.example.com/list.m3u",
+      selectedGroups: [],
+      autoSelectLiveGroups: true,
+      filterMode: "all",
+    };
+    const first = handle({ path: "/ether/channels.json", settings });
+    assert.equal(first.status, 200);
+    assert.equal(((first.body as any).channels as any[]).length, 1);
+
+    const ov = handle({ path: "/ether/view/overview", settings });
+    assert.equal(ov.status, 200);
+    const liveRows = (ov.body as any).data.liveRows as any[];
+    const upcomingRows = (ov.body as any).data.upcomingRows as any[];
+    assert.equal(liveRows.length + upcomingRows.length, 1, "Overview must see cached lineup immediately after first refresh");
+
+    const playlistFetchesBefore = fetchCalls.filter((u) => u.includes("m3u.example.com/list.m3u")).length;
+    const second = handle({ path: "/ether/channels.json", settings });
+    assert.equal(second.status, 200);
+    const playlistFetchesAfter = fetchCalls.filter((u) => u.includes("m3u.example.com/list.m3u")).length;
+    assert.equal(playlistFetchesAfter, playlistFetchesBefore, "second call must hit lineup cache without refetching playlist");
+  } finally {
+    (globalThis as any).ether.livetv = prevLiveTV;
+  }
+});
+
+test("options route honors Ether provider adult flag when hideAdultGroups is enabled", () => {
+  resetMocks();
+  const prevLiveTV = (globalThis as any).ether.livetv;
+  try {
+    (globalThis as any).ether.livetv = {
+      sources: () => [
+        {
+          id: "eth-adult",
+          name: "AdultTest",
+          kind: "xtream",
+          groups: [
+            { name: "Premium Events", count: 5, excluded: false, adult: true },
+            { name: "USA | NBA League Pass", count: 10, excluded: false, adult: false },
+          ],
+        },
+      ],
+      channels: () => ({ channels: [], nextCursor: "" }),
+    };
+
+    const hidden = handle({
+      path: "/ether/options/selectedGroups",
+      settings: { hideAdultGroups: true },
+    });
+    assert.equal(hidden.status, 200);
+    const hiddenVals = ((hidden.body as any) as { value: string }[]).map((o) => o.value);
+    assert.ok(!hiddenVals.includes("Premium Events"), "adult-flagged group must be hidden");
+    assert.ok(hiddenVals.includes("USA | NBA League Pass"));
+
+    const shown = handle({
+      path: "/ether/options/selectedGroups",
+      settings: { hideAdultGroups: false },
+    });
+    assert.equal(shown.status, 200);
+    const shownVals = ((shown.body as any) as { value: string }[]).map((o) => o.value);
+    assert.ok(shownVals.includes("Premium Events"), "adult-flagged group must appear when hideAdultGroups is false");
+  } finally {
+    (globalThis as any).ether.livetv = prevLiveTV;
+  }
+});
+
+test("Overview nowPlaying gates broadcastLabel by broadcastDisplay while preserving drawer field", () => {
+  resetMocks();
+  const prevLiveTV = (globalThis as any).ether.livetv;
+  delete (globalThis as any).ether.livetv;
+  try {
+    const nowMs = Date.now();
+    const liveStartIso = new Date(nowMs - 30 * 60 * 1000).toISOString();
+    const upcomingStartIso = new Date(nowMs + 2 * 3600 * 1000).toISOString();
+    const m3u = [
+      "#EXTM3U",
+      '#EXTINF:-1 group-title="NBA",NBA: Boston Celtics vs. Miami Heat',
+      "https://bcast.example.com/live.m3u8",
+      '#EXTINF:-1 group-title="NBA",NBA: Denver Nuggets vs. Dallas Mavericks',
+      "https://bcast.example.com/upcoming.m3u8",
+    ].join("\n");
+    const espnEvents = [
+      {
+        id: "g-live",
+        date: liveStartIso,
+        competitions: [
+          {
+            date: liveStartIso,
+            status: { type: { state: "in", shortDetail: "Q2 5:00" } },
+            broadcasts: [{ names: ["ESPN"] }],
+            competitors: [
+              { homeAway: "away", score: "50", team: { displayName: "Boston Celtics", shortDisplayName: "Celtics", abbreviation: "BOS" } },
+              { homeAway: "home", score: "48", team: { displayName: "Miami Heat", shortDisplayName: "Heat", abbreviation: "MIA" } },
+            ],
+          },
+        ],
+      },
+      {
+        id: "g-up",
+        date: upcomingStartIso,
+        competitions: [
+          {
+            date: upcomingStartIso,
+            status: { type: { state: "pre", shortDetail: "8:00 PM ET" } },
+            broadcasts: [{ names: ["TNT"] }],
+            competitors: [
+              { homeAway: "away", team: { displayName: "Denver Nuggets", shortDisplayName: "Nuggets", abbreviation: "DEN" } },
+              { homeAway: "home", team: { displayName: "Dallas Mavericks", shortDisplayName: "Mavericks", abbreviation: "DAL" } },
+            ],
+          },
+        ],
+      },
+    ];
+    mockFetchImpl = (req) => ({
+      status: 200,
+      body: req.url.includes("tickarr") ? JSON.stringify({ events: [] }) : m3u,
+    });
+    mockFetchManyImpl = (reqs) =>
+      reqs.map((r) => ({
+        status: 200,
+        body: r.url.includes("basketball/nba/scoreboard")
+          ? JSON.stringify({ events: espnEvents })
+          : JSON.stringify({ events: [] }),
+      }));
+
+    const base = {
+      m3uUrl: "https://bcast.example.com/list.m3u",
+      selectedGroups: ["NBA"],
+      tickarrMode: "off",
+      filterMode: "all",
+      eventLeadHours: 6,
+    };
+
+    const velaOnly = handle({ path: "/ether/view/overview", settings: { ...base, broadcastDisplay: "vela_only" } });
+    const vLive = ((velaOnly.body as any).data.liveRows as any[])[0];
+    const vUp = ((velaOnly.body as any).data.upcomingRows as any[])[0];
+    assert.ok(!String(vLive.nowPlaying).includes("ESPN"), `vela_only live nowPlaying must omit broadcast: ${vLive.nowPlaying}`);
+    assert.ok(!String(vUp.nowPlaying).includes("TNT"), `vela_only upcoming nowPlaying must omit broadcast: ${vUp.nowPlaying}`);
+    assert.equal(vLive.broadcastLabel, "ESPN");
+    assert.equal(vUp.broadcastLabel, "TNT");
+
+    const liveOnly = handle({ path: "/ether/view/overview", settings: { ...base, broadcastDisplay: "live_only" } });
+    const lLive = ((liveOnly.body as any).data.liveRows as any[])[0];
+    const lUp = ((liveOnly.body as any).data.upcomingRows as any[])[0];
+    assert.ok(String(lLive.nowPlaying).includes("ESPN"), `live_only live nowPlaying must include broadcast: ${lLive.nowPlaying}`);
+    assert.ok(!String(lUp.nowPlaying).includes("TNT"), `live_only upcoming nowPlaying must omit broadcast: ${lUp.nowPlaying}`);
+
+    const allMode = handle({ path: "/ether/view/overview", settings: { ...base, broadcastDisplay: "all" } });
+    const aLive = ((allMode.body as any).data.liveRows as any[])[0];
+    const aUp = ((allMode.body as any).data.upcomingRows as any[])[0];
+    assert.ok(String(aLive.nowPlaying).includes("ESPN"), `all live nowPlaying must include broadcast: ${aLive.nowPlaying}`);
+    assert.ok(String(aUp.nowPlaying).includes("TNT"), `all upcoming nowPlaying must include broadcast: ${aUp.nowPlaying}`);
+  } finally {
+    (globalThis as any).ether.livetv = prevLiveTV;
+  }
+});
