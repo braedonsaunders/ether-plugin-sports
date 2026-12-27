@@ -81,8 +81,24 @@ jobs:
           TARGET_TAG: ${{ inputs.upload_release_tag || github.ref_name }}
         run: |
           test "$TARGET_TAG" = "v${{ steps.pack.outputs.version }}" || { echo "::error::tag $TARGET_TAG does not match manifest version ${{ steps.pack.outputs.version }}"; exit 1; }
-          if gh release view "$TARGET_TAG" >/dev/null 2>&1; then
-            gh release upload "$TARGET_TAG" "${{ steps.pack.outputs.pkg }}" --clobber
+          HEAD_SHA=$(git rev-parse HEAD)
+          API_ERR=$(mktemp)
+          set +e
+          gh api "repos/${{ github.repository }}/git/ref/tags/$TARGET_TAG" >/dev/null 2>"$API_ERR"
+          API_RC=$?
+          set -e
+          if [ "$API_RC" -eq 0 ]; then
+            TAG_SHA=$(gh api "repos/${{ github.repository }}/commits/$TARGET_TAG" --jq '.sha')
+            test "$TAG_SHA" = "$HEAD_SHA" || { echo "::error::existing tag $TARGET_TAG ($TAG_SHA) does not match packaged commit $HEAD_SHA"; exit 1; }
+            if gh release view "$TARGET_TAG" >/dev/null 2>&1; then
+              gh release upload "$TARGET_TAG" "${{ steps.pack.outputs.pkg }}" --clobber
+            else
+              gh release create "$TARGET_TAG" "${{ steps.pack.outputs.pkg }}" --title "$TARGET_TAG" --notes "Sports & Live Events $TARGET_TAG" --latest
+            fi
+          elif grep -q 'HTTP 404' "$API_ERR"; then
+            gh release create "$TARGET_TAG" "${{ steps.pack.outputs.pkg }}" --target "$HEAD_SHA" --title "$TARGET_TAG" --notes "Sports & Live Events $TARGET_TAG" --latest
           else
-            gh release create "$TARGET_TAG" "${{ steps.pack.outputs.pkg }}" --title "$TARGET_TAG" --notes "Sports & Live Events $TARGET_TAG" --latest
+            cat "$API_ERR" >&2
+            echo "::error::failed to verify tag $TARGET_TAG (refusing to publish without verifying tag state)"
+            exit 1
           fi

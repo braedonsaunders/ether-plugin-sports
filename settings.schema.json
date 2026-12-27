@@ -1,23 +1,310 @@
 {
   "groups": [
     {
-      "id": "sources",
-      "title": "$t:group_sources",
+      "id": "sports_feed",
+      "title": "$t:group_sports_feed",
       "fields": [
         {
-          "default": "",
-          "hint": "$t:feed_hint",
-          "key": "m3uUrl",
-          "kind": "url",
-          "label": "$t:feed_url",
-          "wide": true
+          "key": "leagues",
+          "kind": "multiSelect",
+          "label": "$t:setting_leagues_label",
+          "hint": "$t:setting_leagues_hint",
+          "default": [
+            "nfl",
+            "nba",
+            "nhl",
+            "mlb",
+            "mls",
+            "epl",
+            "laliga",
+            "bundesliga",
+            "seriea",
+            "ligue1",
+            "ucl",
+            "ncaaf",
+            "ncaam",
+            "wnba",
+            "f1",
+            "ufc",
+            "boxing",
+            "pga"
+          ],
+          "options": [
+            { "value": "nfl", "label": "$t:league_nfl" },
+            { "value": "nba", "label": "$t:league_nba" },
+            { "value": "nhl", "label": "$t:league_nhl" },
+            { "value": "mlb", "label": "$t:league_mlb" },
+            { "value": "mls", "label": "$t:league_mls" },
+            { "value": "epl", "label": "$t:league_epl" },
+            { "value": "laliga", "label": "$t:league_laliga" },
+            { "value": "bundesliga", "label": "$t:league_bundesliga" },
+            { "value": "seriea", "label": "$t:league_seriea" },
+            { "value": "ligue1", "label": "$t:league_ligue1" },
+            { "value": "ucl", "label": "$t:league_ucl" },
+            { "value": "ncaaf", "label": "$t:league_ncaaf" },
+            { "value": "ncaam", "label": "$t:league_ncaam" },
+            { "value": "wnba", "label": "$t:league_wnba" },
+            { "value": "f1", "label": "$t:league_f1" },
+            { "value": "ufc", "label": "$t:league_ufc" },
+            { "value": "boxing", "label": "$t:league_boxing" },
+            { "value": "pga", "label": "$t:league_pga" }
+          ]
         },
         {
-          "default": 2,
-          "hint": "$t:m3u_priority_hint",
-          "key": "m3uPriority",
+          "key": "region",
+          "kind": "select",
+          "label": "$t:setting_region_label",
+          "hint": "$t:setting_region_hint",
+          "default": "us",
+          "options": [
+            { "value": "us", "label": "$t:region_us" },
+            { "value": "ca", "label": "$t:region_ca" },
+            { "value": "gb", "label": "$t:region_gb" },
+            { "value": "eu", "label": "$t:region_eu" },
+            { "value": "au", "label": "$t:region_au" },
+            { "value": "all", "label": "$t:region_all" }
+          ]
+        },
+        {
+          "key": "broadcastDisplay",
+          "kind": "select",
+          "label": "$t:setting_broadcast_display_label",
+          "hint": "$t:setting_broadcast_display_hint",
+          "default": "vela_only",
+          "options": [
+            { "value": "status", "label": "$t:broadcast_display_status" },
+            { "value": "live_only", "label": "$t:broadcast_display_live_only" },
+            { "value": "vela_only", "label": "$t:broadcast_display_vela_only" }
+          ]
+        },
+        {
+          "key": "standingsDefaultLeague",
+          "kind": "select",
+          "label": "$t:setting_standings_default_label",
+          "hint": "$t:setting_standings_default_hint",
+          "default": "auto",
+          "options": [
+            { "value": "auto", "label": "$t:standings_default_auto" },
+            { "value": "nfl", "label": "$t:league_nfl" },
+            { "value": "nba", "label": "$t:league_nba" },
+            { "value": "nhl", "label": "$t:league_nhl" },
+            { "value": "mlb", "label": "$t:league_mlb" },
+            { "value": "mls", "label": "$t:league_mls" },
+            { "value": "epl", "label": "$t:league_epl" },
+            { "value": "laliga", "label": "$t:league_laliga" },
+            { "value": "bundesliga", "label": "$t:league_bundesliga" },
+            { "value": "seriea", "label": "$t:league_seriea" },
+            { "value": "ligue1", "label": "$t:league_ligue1" },
+            { "value": "ucl", "label": "$t:league_ucl" },
+            { "value": "ncaaf", "label": "$t:league_ncaaf" },
+            { "value": "ncaam", "label": "$t:league_ncaam" },
+            { "value": "wnba", "label": "$t:league_wnba" },
+            { "value": "f1", "label": "$t:league_f1" }
+          ]
+        },
+        {
+          "default": true,
+          "hint": "$t:publish_live_events_hint",
+          "key": "publishLiveEvents",
+          "kind": "bool",
+          "label": "$t:publish_live_events"
+        }
+      ]
+    },
+    {
+      "id": "channel_groups",
+      "title": "$t:group_channel_groups",
+      "fields": [
+        {
+          "default": [],
+          "hint": "$t:selected_groups_hint",
+          "key": "selectedGroups",
+          "kind": "multiSelect",
+          "label": "$t:selected_groups",
+          "placeholder": "$t:find_group"
+        },
+        {
+          "default": true,
+          "hint": "$t:auto_select_live_groups_hint",
+          "key": "autoSelectLiveGroups",
+          "kind": "bool",
+          "label": "$t:auto_select_live_groups"
+        },
+        {
+          "default": false,
+          "hint": "$t:auto_include_new_hint",
+          "key": "autoIncludeNewGroups",
+          "kind": "bool",
+          "label": "$t:auto_include_new"
+        },
+        {
+          "default": true,
+          "hint": "$t:hide_adult_hint",
+          "key": "hideAdultGroups",
+          "kind": "bool",
+          "label": "$t:hide_adult"
+        }
+      ]
+    },
+    {
+      "id": "lineup",
+      "title": "$t:group_lineup",
+      "fields": [
+        {
+          "default": "active_events",
+          "hint": "$t:filter_mode_hint",
+          "key": "filterMode",
+          "kind": "select",
+          "label": "$t:filter_mode",
+          "options": [
+            {
+              "label": "$t:filter_active_events",
+              "value": "active_events"
+            },
+            {
+              "label": "$t:filter_espn_and_timestamped",
+              "value": "espn_and_timestamped"
+            },
+            {
+              "label": "$t:filter_espn_only",
+              "value": "espn_only"
+            }
+          ]
+        },
+        {
+          "default": 6,
+          "hint": "$t:event_lead_hours_hint",
+          "key": "eventLeadHours",
           "kind": "number",
-          "label": "$t:m3u_priority"
+          "label": "$t:event_lead_hours"
+        },
+        {
+          "default": 1,
+          "hint": "$t:event_after_hours_hint",
+          "key": "eventAfterHours",
+          "kind": "number",
+          "label": "$t:event_after_hours"
+        },
+        {
+          "key": "eventDedupeMode",
+          "kind": "select",
+          "label": "$t:event_dedupe_mode",
+          "hint": "$t:event_dedupe_mode_hint",
+          "default": "merge_all",
+          "options": [
+            {
+              "value": "merge_all",
+              "label": "$t:dedupe_merge_all"
+            },
+            {
+              "value": "cross_source",
+              "label": "$t:dedupe_cross_source"
+            }
+          ]
+        },
+        {
+          "default": "source",
+          "hint": "$t:group_mode_hint",
+          "key": "groupMode",
+          "kind": "select",
+          "label": "$t:group_mode",
+          "options": [
+            {
+              "label": "$t:group_source",
+              "value": "source"
+            },
+            {
+              "label": "$t:group_by_sport",
+              "value": "by_sport"
+            },
+            {
+              "label": "$t:group_single",
+              "value": "single"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lineup_advanced",
+      "title": "$t:group_lineup_advanced",
+      "advanced": true,
+      "fields": [
+        {
+          "default": "1001",
+          "hint": "$t:start_channel_hint",
+          "key": "startChannel",
+          "kind": "text",
+          "label": "$t:start_channel"
+        },
+        {
+          "key": "marketScope",
+          "kind": "select",
+          "label": "$t:market_scope",
+          "hint": "$t:market_scope_hint",
+          "default": "all",
+          "options": [
+            {
+              "value": "all",
+              "label": "$t:market_all"
+            },
+            {
+              "value": "top6",
+              "label": "$t:market_top6"
+            },
+            {
+              "value": "na_uk",
+              "label": "$t:market_na_uk"
+            }
+          ]
+        },
+        {
+          "key": "tickarrMode",
+          "kind": "select",
+          "label": "$t:tickarr_label",
+          "hint": "$t:tickarr_hint",
+          "default": "on",
+          "options": [
+            {
+              "value": "off",
+              "label": "$t:tickarr_off"
+            },
+            {
+              "value": "on",
+              "label": "$t:tickarr_on"
+            }
+          ]
+        },
+        {
+          "default": [],
+          "hint": "$t:category_rules_hint",
+          "key": "categoryMappings",
+          "kind": "list",
+          "label": "$t:category_rules"
+        }
+      ]
+    },
+    {
+      "id": "manual_sources",
+      "title": "$t:group_manual_sources",
+      "advanced": true,
+      "fields": [
+        {
+          "default": "combine",
+          "hint": "$t:source_strategy_hint",
+          "key": "sourceStrategy",
+          "kind": "select",
+          "label": "$t:source_strategy",
+          "options": [
+            {
+              "label": "$t:strategy_combine",
+              "value": "combine"
+            },
+            {
+              "label": "$t:strategy_failover",
+              "value": "failover"
+            }
+          ]
         },
         {
           "default": "",
@@ -63,58 +350,21 @@
           "key": "xtreamPriority",
           "kind": "number",
           "label": "$t:xtream_priority"
-        }
-      ]
-    },
-    {
-      "id": "channel_groups",
-      "title": "$t:group_channel_groups",
-      "fields": [
-        {
-          "default": [],
-          "hint": "$t:selected_groups_hint",
-          "key": "selectedGroups",
-          "kind": "multiSelect",
-          "label": "$t:selected_groups",
-          "placeholder": "$t:find_group"
         },
         {
-          "default": false,
-          "hint": "$t:auto_include_new_hint",
-          "key": "autoIncludeNewGroups",
-          "kind": "bool",
-          "label": "$t:auto_include_new"
+          "default": "",
+          "hint": "$t:feed_hint",
+          "key": "m3uUrl",
+          "kind": "url",
+          "label": "$t:feed_url",
+          "wide": true
         },
         {
-          "default": true,
-          "hint": "$t:hide_adult_hint",
-          "key": "hideAdultGroups",
-          "kind": "bool",
-          "label": "$t:hide_adult"
-        }
-      ]
-    },
-    {
-      "id": "backup_sources",
-      "title": "$t:group_advanced",
-      "advanced": true,
-      "fields": [
-        {
-          "default": "combine",
-          "hint": "$t:source_strategy_hint",
-          "key": "sourceStrategy",
-          "kind": "select",
-          "label": "$t:source_strategy",
-          "options": [
-            {
-              "label": "$t:strategy_combine",
-              "value": "combine"
-            },
-            {
-              "label": "$t:strategy_failover",
-              "value": "failover"
-            }
-          ]
+          "default": 2,
+          "hint": "$t:m3u_priority_hint",
+          "key": "m3uPriority",
+          "kind": "number",
+          "label": "$t:m3u_priority"
         },
         {
           "default": "",
@@ -174,151 +424,6 @@
           "key": "backupXtreamServers",
           "kind": "list",
           "label": "$t:backup_xtream_servers"
-        },
-        {
-          "default": [],
-          "hint": "$t:category_rules_hint",
-          "key": "categoryMappings",
-          "kind": "list",
-          "label": "$t:category_rules"
-        }
-      ]
-    },
-    {
-      "id": "lineup",
-      "title": "$t:group_lineup",
-      "fields": [
-        {
-          "default": "1001",
-          "hint": "$t:start_channel_hint",
-          "key": "startChannel",
-          "kind": "text",
-          "label": "$t:start_channel"
-        },
-        {
-          "default": "source",
-          "hint": "$t:group_mode_hint",
-          "key": "groupMode",
-          "kind": "select",
-          "label": "$t:group_mode",
-          "options": [
-            {
-              "label": "$t:group_source",
-              "value": "source"
-            },
-            {
-              "label": "$t:group_by_sport",
-              "value": "by_sport"
-            },
-            {
-              "label": "$t:group_single",
-              "value": "single"
-            }
-          ]
-        },
-        {
-          "default": "active_events",
-          "hint": "$t:filter_mode_hint",
-          "key": "filterMode",
-          "kind": "select",
-          "label": "$t:filter_mode",
-          "options": [
-            {
-              "label": "$t:filter_active_events",
-              "value": "active_events"
-            },
-            {
-              "label": "$t:filter_espn_and_timestamped",
-              "value": "espn_and_timestamped"
-            },
-            {
-              "label": "$t:filter_espn_only",
-              "value": "espn_only"
-            }
-          ]
-        },
-        {
-          "default": 6,
-          "hint": "$t:event_lead_hours_hint",
-          "key": "eventLeadHours",
-          "kind": "number",
-          "label": "$t:event_lead_hours"
-        },
-        {
-          "default": 1,
-          "hint": "$t:event_after_hours_hint",
-          "key": "eventAfterHours",
-          "kind": "number",
-          "label": "$t:event_after_hours"
-        },
-        {
-          "key": "tickarrMode",
-          "kind": "select",
-          "label": "$t:tickarr_label",
-          "hint": "$t:tickarr_hint",
-          "default": "on",
-          "options": [
-            {
-              "value": "off",
-              "label": "$t:tickarr_off"
-            },
-            {
-              "value": "on",
-              "label": "$t:tickarr_on"
-            }
-          ]
-        },
-        {
-          "key": "marketScope",
-          "kind": "select",
-          "label": "$t:market_scope",
-          "hint": "$t:market_scope_hint",
-          "default": "all",
-          "options": [
-            {
-              "value": "all",
-              "label": "$t:market_all"
-            },
-            {
-              "value": "top6",
-              "label": "$t:market_top6"
-            },
-            {
-              "value": "na_uk",
-              "label": "$t:market_na_uk"
-            }
-          ]
-        },
-        {
-          "key": "eventDedupeMode",
-          "kind": "select",
-          "label": "$t:event_dedupe_mode",
-          "hint": "$t:event_dedupe_mode_hint",
-          "default": "merge_all",
-          "options": [
-            {
-              "value": "merge_all",
-              "label": "$t:dedupe_merge_all"
-            },
-            {
-              "value": "cross_source",
-              "label": "$t:dedupe_cross_source"
-            }
-          ]
-        },
-        {
-          "default": true,
-          "hint": "$t:publish_live_events_hint",
-          "key": "publishLiveEvents",
-          "kind": "bool",
-          "label": "$t:publish_live_events"
-        },
-        {
-          "default": true,
-          "hint": "$t:televised_only_hint",
-          "key": "televisedOnly",
-          "kind": "bool",
-          "label": "$t:televised_only"
         }
       ]
     }

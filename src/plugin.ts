@@ -1,5 +1,11 @@
+import {
+  createSportsHandler,
+  parseSettings as parseSportsSettings,
+  validateConfigureBody as validateSportsConfigure,
+} from "./sports/handler.ts";
+
 /**
- * Unified Sports & Live Events Live TV plugin (community.live-events v0.10.8).
+ * Unified Sports & Live Events plugin (community.live-events v0.11.0).
  *
  * Replaces individual per-sport M3U plugins with a single KV-cached source:
  * - Blocks empty numbered channel slots (FLSP 0908, Paramount 040, DAZN 086 CA, etc.),
@@ -36,6 +42,48 @@ type FetchResponse = {
 
 type FetchManyResult = FetchResponse | { error: { code?: string; message?: string } };
 
+type EtherLiveTVGroup = {
+  name: string;
+  channels: number;
+  adult?: boolean;
+  excluded?: boolean;
+};
+
+type EtherLiveTVSource = {
+  id: string;
+  name: string;
+  kind: string;
+  priority?: number;
+  channelCount: number;
+  groups?: EtherLiveTVGroup[];
+  updatedAt?: string;
+};
+
+type EtherLiveTVChannelsOptions = {
+  groups?: string[];
+  includeExcluded?: boolean;
+  includeDisabled?: boolean;
+  limit?: number;
+  cursor?: string;
+};
+
+type EtherLiveTVChannel = {
+  id: string;
+  sourceId: string;
+  name: string;
+  group?: string;
+  number?: string;
+  logo?: string;
+  guideId?: string;
+  tvgName?: string;
+  adult?: boolean;
+  excluded?: boolean;
+  enabled: boolean;
+  streamRef: string;
+};
+
+type EtherLiveTVChannelsPage = { channels: EtherLiveTVChannel[]; nextCursor: string; truncated: boolean };
+
 declare const ether: {
   settings?: { get(key?: string): unknown };
   secret?: { get(name: string): string };
@@ -47,6 +95,10 @@ declare const ether: {
     get(key: string): string | null;
     put(key: string, value: string): void;
     delete?(key: string): void;
+  };
+  livetv?: {
+    sources(): EtherLiveTVSource[];
+    channels(sourceId: string, opts?: EtherLiveTVChannelsOptions): EtherLiveTVChannelsPage | EtherLiveTVChannel[];
   };
 };
 
@@ -82,6 +134,7 @@ type StreamCandidate = {
   name: string;
   url: string;
   rawTitle?: string;
+  sourceName?: string;
   sourcePriority?: number;
   sourceIndex?: number;
   targetGroup?: string;
@@ -169,6 +222,7 @@ type ParsedFeed = {
   platform: string;
   parsedStartMs: number | null;
   epgText?: string;
+  sourceName?: string;
   sourcePriority?: number;
   sourceIndex?: number;
 };
@@ -543,6 +597,8 @@ const NON_LIVE_CUES = [
   "all-22",
   "skycam",
   "command center",
+  "layup lines",
+  "shootaround",
 ];
 
 const GENERIC_EVENT_WORDS = new Set([
@@ -1465,11 +1521,11 @@ const TS_AMPM_TZ_PAT = "(ET|EST|EDT|CT|CST|CDT|MT|MST|MDT|PT|PST|PDT|UTC|GMT|UK|
 const TS_H24_TZ_PAT = "(ET|EST|EDT|CT|CST|CDT|MT|MST|MDT|PT|PST|PDT|UTC|GMT|UK|BST|LONDON|CET|CEST|AEST|AEDT|SYDNEY|MELBOURNE|NZST|NZDT)";
 const TS_MON_DAY_12_RE = new RegExp(`\\b${TS_MON_PAT}\\s+(\\d{1,2})(?:\\s*,)?\\s+(\\d{1,2}):(\\d{2})\\s*(AM|PM)(?:\\s*${TS_AMPM_TZ_PAT})?\\b`, "i");
 const TS_DAY_MON_12_RE = new RegExp(`\\b(\\d{1,2})\\s+${TS_MON_PAT}\\s+(\\d{1,2}):(\\d{2})\\s*(AM|PM)(?:\\s*${TS_AMPM_TZ_PAT})?\\b`, "i");
-const TS_DAY_MON_24_RE = new RegExp(`\\b(\\d{1,2})\\s+${TS_MON_PAT}\\s+(\\d{1,2}):(\\d{2})(?!\\s*(?:AM|PM)\\b)\\s*${TS_H24_TZ_PAT}\\b`, "i");
-const TS_MON_DAY_24_RE = new RegExp(`\\b${TS_MON_PAT}\\s+(\\d{1,2})\\s+(\\d{1,2}):(\\d{2})(?!\\s*(?:AM|PM)\\b)\\s*${TS_H24_TZ_PAT}\\b`, "i");
+const TS_DAY_MON_24_RE = new RegExp(`\\b(\\d{1,2})\\s+${TS_MON_PAT}(?:,?\\s+(\\d{4}))?\\s+(\\d{1,2}):(\\d{2})(?!\\s*(?:AM|PM)\\b)(?:\\s*${TS_H24_TZ_PAT})?\\b`, "i");
+const TS_MON_DAY_24_RE = new RegExp(`\\b${TS_MON_PAT}\\s+(\\d{1,2})(?:,?\\s+(\\d{4}))?\\s+(\\d{1,2}):(\\d{2})(?!\\s*(?:AM|PM)\\b)(?:\\s*${TS_H24_TZ_PAT})?\\b`, "i");
 const TS_TIME_24_RE = /\b([01]?\d|2[0-3]):([0-5]\d)\b(?!\s*(?:am|pm)\b)/i;
 const TS_SLASH_DATE_RE = /\b(\d{1,2})\/(\d{1,2})\b/;
-const TS_UK_HINT_RE = /\b(uk|epl|premier league|ligue\s*1|serie a|bundesliga|la liga|efl|eu|fr|de|nl|championship|premiership)\b/i;
+const TS_UK_HINT_RE = /\b(uk|epl|premier league|ligue\s*1|serie a|bundesliga|la liga|efl|eu|fr|de|nl|championship|premiership|clubber|gaa|spfl|scottish)\b/i;
 const TS_SOLO_AMPM_RE = new RegExp(`(?:^|[\\s\\-:|/@])(\\d{1,2})(?::([0-5]\\d))?\\s*(am|pm)(?:\\s*${TS_AMPM_TZ_PAT})?\\b`, "i");
 const TS_EVENT_CUE_RE = /\b(?:live\s+event|vs\.?|v\.?|prelims|main\s+card|fight)\b|\s@\s/i;
 
@@ -1540,10 +1596,16 @@ function parseTitleTimestampMs(title: string, nowMs: number, groupTitle = ""): n
     const mon = MONTHS[dayMon24[2].slice(0, 3).toLowerCase()];
     if (mon === undefined) return null;
     const day = parseInt(dayMon24[1], 10);
-    const hour = parseInt(dayMon24[3], 10);
-    const min = parseInt(dayMon24[4], 10);
+    const hour = parseInt(dayMon24[4], 10);
+    const min = parseInt(dayMon24[5], 10);
     if (day < 1 || day > 31 || hour < 0 || hour > 23 || min < 0 || min > 59) return null;
-    return resolveYearUtc(mon, day, hour, min, dayMon24[5], nowMs);
+    const tz = dayMon24[6] || defaultTzForFeed(title, groupTitle);
+    if (dayMon24[3]) {
+      const yr = parseInt(dayMon24[3], 10);
+      const ms = Date.UTC(yr, mon, day, hour + tzOffsetHoursFromLabel(tz, yr, mon, day), min, 0);
+      return Number.isFinite(ms) ? ms : null;
+    }
+    return resolveYearUtc(mon, day, hour, min, tz, nowMs);
   }
 
   const monDay24 = title.match(TS_MON_DAY_24_RE);
@@ -1551,10 +1613,16 @@ function parseTitleTimestampMs(title: string, nowMs: number, groupTitle = ""): n
     const mon = MONTHS[monDay24[1].slice(0, 3).toLowerCase()];
     if (mon === undefined) return null;
     const day = parseInt(monDay24[2], 10);
-    const hour = parseInt(monDay24[3], 10);
-    const min = parseInt(monDay24[4], 10);
+    const hour = parseInt(monDay24[4], 10);
+    const min = parseInt(monDay24[5], 10);
     if (day < 1 || day > 31 || hour < 0 || hour > 23 || min < 0 || min > 59) return null;
-    return resolveYearUtc(mon, day, hour, min, monDay24[5], nowMs);
+    const tz = monDay24[6] || defaultTzForFeed(title, groupTitle);
+    if (monDay24[3]) {
+      const yr = parseInt(monDay24[3], 10);
+      const ms = Date.UTC(yr, mon, day, hour + tzOffsetHoursFromLabel(tz, yr, mon, day), min, 0);
+      return Number.isFinite(ms) ? ms : null;
+    }
+    return resolveYearUtc(mon, day, hour, min, tz, nowMs);
   }
 
   const time24 = title.match(TS_TIME_24_RE);
@@ -2113,6 +2181,7 @@ function parseM3uFeeds(
   hideAdultGroups = true,
   timeoutMs?: number,
   marketScope: MarketScope = "all",
+  autoSelectLiveGroups = false,
 ): { feeds: ParsedFeed[]; rawCount: number; sourceGroups: string[] } {
   const text = fetchText(m3uUrl, timeoutMs);
   const feeds: ParsedFeed[] = [];
@@ -2152,13 +2221,13 @@ function parseM3uFeeds(
       if (groupTitle) {
         const gl = groupTitle.toLowerCase();
         if (!discoveredByLower.has(gl)) discoveredByLower.set(gl, groupTitle);
-        if (hasSelected) {
+        if (hasSelected || autoSelectLiveGroups) {
           let cachedInc = groupIncludedCache.get(gl);
           if (cachedInc === undefined) {
             cachedInc =
               !(hideAdultGroups && isAdultGroup(groupTitle)) &&
               isGroupInMarketScope(groupTitle, marketScope) &&
-              groupMatches(groupTitle);
+              (hasSelected ? groupMatches(groupTitle) : isLikelyLiveEventGroup(groupTitle));
             groupIncludedCache.set(gl, cachedInc);
           }
           included = cachedInc;
@@ -2365,6 +2434,7 @@ function parseXtreamFeeds(
   mark: (stage: string) => void,
   hideAdultGroups = true,
   marketScope: MarketScope = "all",
+  autoSelectLiveGroups = false,
 ): { feeds: ParsedFeed[]; rawCount: number; sourceGroups: string[] } {
   mark("Xtream categories");
   const catNameById = new Map<string, string>();
@@ -2388,10 +2458,10 @@ function parseXtreamFeeds(
         if (!discoveredByLower.has(nl)) discoveredByLower.set(nl, name);
       }
       if (
-        hasSelected &&
+        (hasSelected || autoSelectLiveGroups) &&
         !(hideAdultGroups && isAdultGroup(name)) &&
         isGroupInMarketScope(name, marketScope) &&
-        groupMatches(name)
+        (hasSelected ? groupMatches(name) : isLikelyLiveEventGroup(name))
       ) {
         selectedIds.push(id);
       }
@@ -2400,7 +2470,7 @@ function parseXtreamFeeds(
     // Fall back to fetching get_live_streams directly if categories fail.
   }
 
-  if (!hasSelected) {
+  if (!hasSelected && !autoSelectLiveGroups) {
     return { feeds: [], rawCount: 0, sourceGroups: Array.from(discoveredByLower.values()) };
   }
 
@@ -2453,7 +2523,7 @@ function parseXtreamFeeds(
         cachedInc =
           !(hideAdultGroups && isAdultGroup(groupTitle)) &&
           isGroupInMarketScope(groupTitle, marketScope) &&
-          groupMatches(groupTitle);
+          (hasSelected ? groupMatches(groupTitle) : isLikelyLiveEventGroup(groupTitle));
         groupIncludedCache.set(groupTitle, cachedInc);
       }
       if (!cachedInc) continue;
@@ -2919,10 +2989,10 @@ function buildMatchedProgrammes(
     progs.push({
       id: `${guideId}_${preStartMs}`,
       channelId: guideId,
-      title: `Pregame: ${title}`,
+      title: "Pregame: Standing by",
       start: new Date(preStartMs).toISOString(),
       stop: new Date(startMs).toISOString(),
-      description: desc,
+      description: "Event coverage begins at the scheduled start time.",
     });
   }
   progs.push({
@@ -2937,10 +3007,10 @@ function buildMatchedProgrammes(
     progs.push({
       id: `${guideId}_${endMs}`,
       channelId: guideId,
-      title: `Postgame & Replay: ${title}`,
+      title: "Postgame & Replay: Coverage",
       start: new Date(endMs).toISOString(),
       stop: new Date(postEndMs).toISOString(),
-      description: desc,
+      description: "Postgame and replay window.",
     });
   }
   return progs;
@@ -2979,10 +3049,10 @@ function buildFallbackProgrammes(
     progs.push({
       id: `${guideId}_pre`,
       channelId: guideId,
-      title: `Pregame: ${title}`,
+      title: "Pregame: Standing by",
       start: new Date(preStart).toISOString(),
       stop: new Date(baseStart).toISOString(),
-      description: desc,
+      description: "Event coverage begins at the scheduled start time.",
     });
   }
   progs.push({
@@ -2997,10 +3067,10 @@ function buildFallbackProgrammes(
     progs.push({
       id: `${guideId}_post`,
       channelId: guideId,
-      title: `Postgame & Replay: ${title}`,
+      title: "Postgame & Replay: Coverage",
       start: new Date(liveEnd).toISOString(),
       stop: new Date(postEnd).toISOString(),
-      description: desc,
+      description: "Postgame and replay window.",
     });
   }
   return progs;
@@ -3105,7 +3175,16 @@ type XtreamSourceEntry = {
   priority: number;
 };
 
-type SourceEntry = M3uSourceEntry | XtreamSourceEntry;
+type EtherSourceEntry = {
+  kind: "ether";
+  id: string;
+  label: string;
+  providerKind: string;
+  groups: EtherLiveTVGroup[];
+  priority: number;
+};
+
+type SourceEntry = EtherSourceEntry | M3uSourceEntry | XtreamSourceEntry;
 
 type CategoryRule = {
   sourceGroup: string;
@@ -3122,6 +3201,9 @@ type ResolvedSourceConfig = {
   partialXtreamLabels: string[];
   categoryRules: CategoryRule[];
   selectedGroups: string[];
+  manuallySelectedGroups: string[];
+  autoSelectLiveGroups: boolean;
+  usingAutoSelectedGroups: boolean;
   autoIncludeNewGroups: boolean;
   hideAdultGroups: boolean;
   hasAnySource: boolean;
@@ -3129,9 +3211,108 @@ type ResolvedSourceConfig = {
 
 const DISCOVERED_GROUPS_TTL_MS = 6 * 3600 * 1000;
 
+function getGrantedEtherLiveTVSources(): EtherLiveTVSource[] {
+  try {
+    if (typeof ether === "undefined" || !ether?.livetv || typeof ether.livetv.sources !== "function") {
+      return [];
+    }
+    const list = ether.livetv.sources();
+    return Array.isArray(list) ? list.filter((s) => s && typeof s.id === "string" && s.id.trim()) : [];
+  } catch {
+    return [];
+  }
+}
+
+function parseEtherLiveTVFeeds(
+  src: EtherSourceEntry,
+  nowMs: number,
+  selectedGroups: string[],
+  hideAdultGroups: boolean,
+  marketScope: MarketScope = "all",
+): { feeds: ParsedFeed[]; rawCount: number; sourceGroups: string[] } {
+  const sourceGroups = src.groups.map((g) => g.name).filter(Boolean);
+  if (selectedGroups.length === 0 || !ether?.livetv || typeof ether.livetv.channels !== "function") {
+    return { feeds: [], rawCount: 0, sourceGroups };
+  }
+  const groupMatches = compileGroupMatcher(selectedGroups);
+  const matchedGroupObjs = src.groups.filter(
+    (g) =>
+      g.name &&
+      !(hideAdultGroups && (g.adult || isAdultGroup(g.name))) &&
+      isGroupInMarketScope(g.name, marketScope) &&
+      groupMatches(g.name),
+  );
+  const matchedGroups = matchedGroupObjs.map((g) => g.name);
+  if (matchedGroups.length === 0) {
+    return { feeds: [], rawCount: 0, sourceGroups };
+  }
+  const needsExcluded = matchedGroupObjs.some((g) => Boolean(g.excluded));
+  const channels: EtherLiveTVChannel[] = [];
+  let cursor: string | undefined;
+  const seenCursors = new Set<string>();
+  while (true) {
+    if (cursor) {
+      if (seenCursors.has(cursor)) break;
+      seenCursors.add(cursor);
+    }
+    const raw = ether.livetv.channels(src.id, {
+      groups: matchedGroups,
+      includeExcluded: needsExcluded,
+      limit: 200,
+      cursor,
+    });
+    if (Array.isArray(raw)) {
+      channels.push(...raw);
+      break;
+    }
+    if (!raw || !Array.isArray(raw.channels)) break;
+    channels.push(...raw.channels);
+    const nextCursor = typeof raw.nextCursor === "string" ? raw.nextCursor.trim() : "";
+    if (!nextCursor || nextCursor === cursor) break;
+    cursor = nextCursor;
+  }
+  const feeds: ParsedFeed[] = [];
+  let rawCount = 0;
+  for (const ch of channels) {
+    if (ch?.enabled === false) continue;
+    const streamRef = String(ch?.streamRef || "").trim();
+    if (!streamRef.startsWith("livetv-ref://")) continue;
+    const rawTitle = String(ch?.name || "").trim();
+    if (!rawTitle) continue;
+    const groupTitle = String(ch?.group || "Uncategorized").trim() || "Uncategorized";
+    if (hideAdultGroups && (ch.adult || isAdultGroup(groupTitle))) continue;
+    if (!isGroupInMarketScope(groupTitle, marketScope)) continue;
+    if (!groupMatches(groupTitle)) continue;
+    rawCount++;
+    if (isPlaceholderOrNonLive(rawTitle, false)) continue;
+    const cleanTitle = cleanEventTitle(rawTitle);
+    if (isPlaceholderOrNonLive(cleanTitle, false)) continue;
+    feeds.push({
+      rawTitle,
+      cleanTitle,
+      groupTitle,
+      tvgId: String(ch?.guideId || ""),
+      streamId: String(ch?.id || ""),
+      logo: String(ch?.logo || ""),
+      url: streamRef,
+      sport: classifySport(rawTitle, groupTitle),
+      platform: detectPlatform(rawTitle, groupTitle),
+      parsedStartMs: parseTitleTimestampMs(rawTitle, nowMs, groupTitle),
+      sourceName: src.label,
+    });
+  }
+  return { feeds, rawCount, sourceGroups };
+}
+
 function computeSourcesSig(sources: SourceEntry[]): string {
   const raw = sources
-    .map((s) => (s.kind === "m3u" ? `m3u:${s.url}` : `xt:${s.server}|${s.username}`))
+    .map((s) =>
+      s.kind === "ether"
+        ? `eth:${s.id}`
+        : s.kind === "m3u"
+          ? `m3u:${s.url}`
+          : `xt:${s.server}|${s.username}`,
+    )
     .join(";");
   return fnv1aHex(raw || "none");
 }
@@ -3142,9 +3323,9 @@ function readAutoGroups(sourcesSig: string): string[] {
 }
 
 const NON_LIVE_AUTO_GROUP_RE =
-  /\b(replays?|24\/7|vod|movies?|cinema|series|kids|bambini|infantil|news|music|musica|documentar|entertainment|lifestyle|religion|shopping|weather|locals?|betting|radio|pluto|plex|tubi|xumo|stirr|samsung\s+tv|live\s+tv|videoclub|original|estrenos)\b/i;
+  /\b(replays?|24\/7|vod|movies?|cinema|series|kids|bambini|infantil|news|music|musica|documentar|entertainment|lifestyle|religion|shopping|weather|locals?|betting|radio|pluto|plex|tubi|xumo|stirr|samsung\s+tv|live\s+tv|videoclub|original|estrenos|mainstream\s+sports\s+networks|fight\s*club|teams)\b/i;
 const LIVE_EVENT_GROUP_CUE_RE =
-  /\b(events?|ppv|pay[\s-]*per[\s-]*view|fight\s*club|ufc|mma|boxing|nfl|nba|nhl|mlb|mls|wnba|ncaa|ncaaf|ncaam|ncaaw|epl|premier\s+league|champions\s+league|europa\s+league|la\s*liga|bundesliga|serie\s+a|ligue\s*1|fa\s+cup|efl|ifollow|world\s+cup|olympics?|f1|formula\s*1|motogp|nascar|indycar|tennis|golf|pga|dazn|espn\+|peacock|paramount\+|disney\+|max\s+sports|flo\s*sports|flohockey|flofootball|floracing|big10\+|sec\+|acc\s+extra|sportsnet\+|tsn\+|kayo|stan\s+sport|triller|volleyball|snooker|pdc|matchroom|game\s+pass|league\s+pass|center\s+ice|multi\s*screen)\b|^live\s*\|/i;
+  /(?:\b(?:espn|disney|paramount|big10|sec|tsn|sportsnet\s*|sky\s+sports|sky\s+tennis|premier\s+league\s*)\+(?=$|[\s|:/)])|\b(?:events?|ppv|pay[\s-]*per[\s-]*view|ufc|mma|boxing|nfl|nba|nhl|mlb|mls|nwsl|wnba|ncaa|ncaaf|ncaam|ncaaw|epl|premier\s+league|champions\s+league|europa\s+league|la\s*liga|bundesliga|serie\s+a|ligue\s*1|fa\s+cup|efl|ifollow|world\s+cup|olympics?|f1|formula\s*1|motogp|nascar|indycar|tennis|golf|pga|dazn|peacock|max\s+sports|flo\s*(?:sports|hockey|football|racing)|acc\s+extra|kayo|stan\s+sport|triller|volleyball|snooker|pdc|matchroom|game\s+pass|league\s+pass|center\s+ice|multi\s*screen)\b|^live\s*\|)/i;
 
 function isLikelyLiveEventGroup(groupName: string): boolean {
   const g = groupName.trim();
@@ -3198,36 +3379,59 @@ function updateKnownAndAutoGroups(
 }
 
 function discoverGroupsForSources(cfg: ResolvedSourceConfig, nowMs: number, fastOnly: boolean): string[] {
-  const cacheKey = `discovered_groups_v1_${cfg.sourcesSig}`;
-  const cached = fastOnly
-    ? readKvJsonStale<string[]>(cacheKey, 7 * 24 * 3600 * 1000, nowMs)
-    : readKvJson<string[]>(cacheKey, DISCOVERED_GROUPS_TTL_MS, nowMs);
-  if (cached && cached.length > 0) return cached;
-  const discovered: string[] = [];
-  if (fastOnly) {
-    const firstXtream = cfg.xtreamSources[0];
-    if (firstXtream) {
-      try {
-        discovered.push(...fetchXtreamCategoriesOnly(firstXtream.server, firstXtream.username, firstXtream.password, 600));
-      } catch {
-        // Ignore slow/unreachable source inside 2s /ether/options deadline.
-      }
-    }
-  } else {
-    for (const src of cfg.sources) {
-      try {
-        if (src.kind === "xtream") {
-          discovered.push(...fetchXtreamCategoriesOnly(src.server, src.username, src.password));
-        } else {
-          discovered.push(...parseM3uFeeds(src.url, nowMs, [], cfg.hideAdultGroups).sourceGroups);
-        }
-      } catch {
-        // Ignore failed or slow source during discovery.
+  const etherDiscovered: string[] = [];
+  for (const src of cfg.sources) {
+    if (src.kind === "ether") {
+      for (const g of src.groups) {
+        if (g.name && !(cfg.hideAdultGroups && (g.adult || isAdultGroup(g.name)))) etherDiscovered.push(g.name);
       }
     }
   }
-  const sorted = sortDiscoveredGroups(discovered, cfg.selectedGroups);
-  if (sorted.length > 0) {
+  const externalDiscovered: string[] = [];
+  const hasExternal = cfg.m3uSources.length > 0 || cfg.xtreamSources.length > 0;
+  const cacheKey = `discovered_groups_v1_${cfg.sourcesSig}`;
+  const extKey = `external_groups_v1_${cfg.sourcesSig}`;
+  if (hasExternal) {
+    const extCached = fastOnly
+      ? readKvJsonStale<string[]>(extKey, 7 * 24 * 3600 * 1000, nowMs)
+      : readKvJson<string[]>(extKey, DISCOVERED_GROUPS_TTL_MS, nowMs);
+    if (extCached && extCached.length > 0) {
+      externalDiscovered.push(...extCached);
+    } else if (fastOnly) {
+      const firstXtream = cfg.xtreamSources[0];
+      if (firstXtream) {
+        try {
+          externalDiscovered.push(...fetchXtreamCategoriesOnly(firstXtream.server, firstXtream.username, firstXtream.password, 600));
+        } catch {
+          // Ignore slow/unreachable source inside 2s /ether/options deadline.
+        }
+      }
+      if (externalDiscovered.length === 0) {
+        const cached = readKvJsonStale<string[]>(cacheKey, 7 * 24 * 3600 * 1000, nowMs);
+        if (cached && cached.length > 0) {
+          externalDiscovered.push(...cached);
+        }
+      }
+    } else {
+      for (const src of cfg.sources) {
+        if (src.kind === "ether") continue;
+        try {
+          if (src.kind === "xtream") {
+            externalDiscovered.push(...fetchXtreamCategoriesOnly(src.server, src.username, src.password));
+          } else {
+            externalDiscovered.push(...parseM3uFeeds(src.url, nowMs, [], cfg.hideAdultGroups).sourceGroups);
+          }
+        } catch {
+          // Ignore failed or slow source during discovery.
+        }
+      }
+      if (externalDiscovered.length > 0) {
+        writeKvJson(extKey, sortDiscoveredGroups(externalDiscovered, []), nowMs);
+      }
+    }
+  }
+  const sorted = sortDiscoveredGroups([...etherDiscovered, ...externalDiscovered], cfg.selectedGroups);
+  if (!fastOnly && sorted.length > 0) {
     writeKvJson(cacheKey, sorted, nowMs);
   }
   return sorted;
@@ -3473,7 +3677,18 @@ function resolveSourceConfig(req: Request): ResolvedSourceConfig {
     }
   });
 
-  const sources: SourceEntry[] = [...m3uSources, ...xtreamSources].sort((a, b) => a.priority - b.priority);
+  const etherSources: EtherSourceEntry[] = getGrantedEtherLiveTVSources().map((s, idx) => ({
+    kind: "ether",
+    id: s.id,
+    label: s.name || s.id,
+    providerKind: s.kind || "iptv",
+    groups: Array.isArray(s.groups) ? s.groups : [],
+    priority: typeof s.priority === "number" && s.priority > 0 ? s.priority : idx + 1,
+  }));
+
+  const sources: SourceEntry[] = [...etherSources, ...m3uSources, ...xtreamSources].sort(
+    (a, b) => a.priority - b.priority,
+  );
 
   const categoryRules: CategoryRule[] = [];
   const mappingEntries = getRawListSetting(req, "categoryMappings");
@@ -3490,6 +3705,8 @@ function resolveSourceConfig(req: Request): ResolvedSourceConfig {
   }
 
   const sourcesSig = computeSourcesSig(sources);
+  const marketScope = normalizeMarketScope(getSetting(req, "marketScope", "all"));
+  const autoSelectLiveGroups = getBoolSetting(req, "autoSelectLiveGroups", true);
   const autoIncludeNewGroups = getBoolSetting(req, "autoIncludeNewGroups", false);
   const hideAdultGroups = getBoolSetting(req, "hideAdultGroups", true);
 
@@ -3499,6 +3716,40 @@ function resolveSourceConfig(req: Request): ResolvedSourceConfig {
   }
   for (const r of categoryRules) {
     selectedSet.add(r.sourceGroupLower);
+  }
+  const manuallySelectedGroups = Array.from(selectedSet);
+  const usingAutoSelectedGroups = selectedSet.size === 0 && autoSelectLiveGroups;
+  if (usingAutoSelectedGroups) {
+    const nowMs = Date.now();
+    for (const src of etherSources) {
+      for (const g of src.groups) {
+        if (
+          g.name &&
+          !(hideAdultGroups && (g.adult || isAdultGroup(g.name))) &&
+          isGroupInMarketScope(g.name, marketScope) &&
+          isLikelyLiveEventGroup(g.name)
+        ) {
+          selectedSet.add(g.name);
+        }
+      }
+    }
+    const cachedGroups = readKvJsonStale<string[]>(
+      `discovered_groups_v1_${sourcesSig}`,
+      7 * 24 * 3600 * 1000,
+      nowMs,
+    );
+    if (Array.isArray(cachedGroups)) {
+      for (const g of cachedGroups) {
+        if (
+          g &&
+          !(hideAdultGroups && isAdultGroup(g)) &&
+          isGroupInMarketScope(g, marketScope) &&
+          isLikelyLiveEventGroup(g)
+        ) {
+          selectedSet.add(g);
+        }
+      }
+    }
   }
   if (autoIncludeNewGroups) {
     for (const a of readAutoGroups(sourcesSig)) {
@@ -3516,6 +3767,9 @@ function resolveSourceConfig(req: Request): ResolvedSourceConfig {
     partialXtreamLabels,
     categoryRules,
     selectedGroups,
+    manuallySelectedGroups,
+    autoSelectLiveGroups,
+    usingAutoSelectedGroups,
     autoIncludeNewGroups,
     hideAdultGroups,
     hasAnySource: sources.length > 0,
@@ -3534,14 +3788,26 @@ function computeLineupCacheKey(req: Request, cfg?: ResolvedSourceConfig): string
   const afterHours = getClampedNumberSetting(req, "eventAfterHours", 1, 0, 24);
   const sourceSig = resolved.sources
     .map((s) =>
-      s.kind === "m3u"
-        ? `m3u:${s.priority}:${s.url}`
-        : `xt:${s.priority}:${s.server}|${s.username}|${s.output}`,
+      s.kind === "ether"
+        ? `eth:${s.priority}:${s.id}:${s.groups.length}`
+        : s.kind === "m3u"
+          ? `m3u:${s.priority}:${s.url}`
+          : `xt:${s.priority}:${s.server}|${s.username}|${s.output}`,
     )
     .join(";");
   const rulesSig = resolved.categoryRules.map((r) => `${r.sourceGroupLower}=>${r.targetCategory}`).join(",");
-  const groupSig = `${resolved.selectedGroups.join(",")}|${rulesSig}|${resolved.hideAdultGroups ? "1" : "0"}|${resolved.autoIncludeNewGroups ? "1" : "0"}`;
-  return `lineup_v30_${getSetting(req, "tickarrMode", "on") === "on" ? "1" : "0"}_${fnv1aHex(`${resolved.sourceStrategy}|${sourceSig}|${groupSig}|${startNo}|${groupMode}|${filterMode}|${marketScope}|${eventDedupeMode}|${leadHours}|${afterHours}`)}`;
+  const manualGroupSig = resolved.manuallySelectedGroups.join(",");
+  const activeGroupSig = resolved.usingAutoSelectedGroups
+    ? `auto:${resolved.sources
+        .filter((s): s is EtherSourceEntry => s.kind === "ether")
+        .flatMap((s) =>
+          s.groups.map((g) => `${s.id}:${g.name}:${g.excluded ? "1" : "0"}:${g.adult ? "1" : "0"}`),
+        )
+        .sort()
+        .join(",")}`
+    : resolved.selectedGroups.join(",");
+  const groupSig = `${activeGroupSig}|manual:${manualGroupSig}|${rulesSig}|${resolved.hideAdultGroups ? "1" : "0"}|${resolved.autoIncludeNewGroups ? "1" : "0"}|${resolved.autoSelectLiveGroups ? "1" : "0"}`;
+  return `lineup_v33_${getSetting(req, "tickarrMode", "on") === "on" ? "1" : "0"}_${fnv1aHex(`${resolved.sourceStrategy}|${sourceSig}|${groupSig}|${startNo}|${groupMode}|${filterMode}|${marketScope}|${eventDedupeMode}|${leadHours}|${afterHours}`)}`;
 }
 
 function espnGameToLiveEvent(g: EspnGame, nowMs: number): StoredLiveEvent["event"] {
@@ -3650,6 +3916,8 @@ function getLineup(req: Request, bypassCache = false, opts?: { bypassEspn?: bool
     sourcesSig,
     categoryRules,
     selectedGroups,
+    manuallySelectedGroups,
+    usingAutoSelectedGroups,
     autoIncludeNewGroups,
     hideAdultGroups,
     hasAnySource,
@@ -3710,14 +3978,16 @@ function getLineup(req: Request, bypassCache = false, opts?: { bypassEspn?: bool
   const feeds: ParsedFeed[] = [];
   let rawCount = 0;
   const rawSourceGroups: string[] = [];
+  const externalSourceGroups: string[] = [];
+  const autoCandidateGroups: string[] = [];
   let anySucceeded = false;
 
   for (let srcIdx = 0; srcIdx < sources.length; srcIdx++) {
     const src = sources[srcIdx];
     try {
-      if (src.kind === "m3u") {
-        mark(`M3U (${src.label})`);
-        const res = parseM3uFeeds(src.url, nowMs, selectedGroups, hideAdultGroups, 55000, marketScope);
+      if (src.kind === "ether") {
+        mark(`Ether IPTV (${src.label})`);
+        const res = parseEtherLiveTVFeeds(src, nowMs, selectedGroups, hideAdultGroups, marketScope);
         for (let i = 0; i < res.feeds.length; i++) {
           const f = res.feeds[i];
           f.sourcePriority = src.priority;
@@ -3727,7 +3997,29 @@ function getLineup(req: Request, bypassCache = false, opts?: { bypassEspn?: bool
         anySucceeded = true;
         rawCount += res.rawCount;
         for (let i = 0; i < res.sourceGroups.length; i++) rawSourceGroups.push(res.sourceGroups[i]);
-        if (sourceStrategy === "failover" && (res.feeds.length > 0 || (selectedGroups.length === 0 && res.sourceGroups.length > 0))) {
+        for (const g of src.groups) {
+          if (g.name && !g.excluded && !(hideAdultGroups && (g.adult || isAdultGroup(g.name)))) autoCandidateGroups.push(g.name);
+        }
+        if (sourceStrategy === "failover" && (res.feeds.length > 0 || (!usingAutoSelectedGroups && selectedGroups.length === 0 && res.sourceGroups.length > 0))) {
+          break;
+        }
+      } else if (src.kind === "m3u") {
+        mark(`M3U (${src.label})`);
+        const res = parseM3uFeeds(src.url, nowMs, usingAutoSelectedGroups ? [] : selectedGroups, hideAdultGroups, 55000, marketScope, usingAutoSelectedGroups);
+        for (let i = 0; i < res.feeds.length; i++) {
+          const f = res.feeds[i];
+          f.sourcePriority = src.priority;
+          f.sourceIndex = srcIdx;
+          feeds.push(f);
+        }
+        anySucceeded = true;
+        rawCount += res.rawCount;
+        for (let i = 0; i < res.sourceGroups.length; i++) {
+          rawSourceGroups.push(res.sourceGroups[i]);
+          externalSourceGroups.push(res.sourceGroups[i]);
+          autoCandidateGroups.push(res.sourceGroups[i]);
+        }
+        if (sourceStrategy === "failover" && (res.feeds.length > 0 || (!usingAutoSelectedGroups && selectedGroups.length === 0 && res.sourceGroups.length > 0))) {
           break;
         }
       } else {
@@ -3738,10 +4030,11 @@ function getLineup(req: Request, bypassCache = false, opts?: { bypassEspn?: bool
           src.password,
           src.output,
           nowMs,
-          selectedGroups,
+          usingAutoSelectedGroups ? [] : selectedGroups,
           mark,
           hideAdultGroups,
           marketScope,
+          usingAutoSelectedGroups,
         );
         for (let i = 0; i < res.feeds.length; i++) {
           const f = res.feeds[i];
@@ -3751,8 +4044,12 @@ function getLineup(req: Request, bypassCache = false, opts?: { bypassEspn?: bool
         }
         anySucceeded = true;
         rawCount += res.rawCount;
-        for (let i = 0; i < res.sourceGroups.length; i++) rawSourceGroups.push(res.sourceGroups[i]);
-        if (sourceStrategy === "failover" && (res.feeds.length > 0 || (selectedGroups.length === 0 && res.sourceGroups.length > 0))) {
+        for (let i = 0; i < res.sourceGroups.length; i++) {
+          rawSourceGroups.push(res.sourceGroups[i]);
+          externalSourceGroups.push(res.sourceGroups[i]);
+          autoCandidateGroups.push(res.sourceGroups[i]);
+        }
+        if (sourceStrategy === "failover" && (res.feeds.length > 0 || (!usingAutoSelectedGroups && selectedGroups.length === 0 && res.sourceGroups.length > 0))) {
           break;
         }
       }
@@ -3765,7 +4062,10 @@ function getLineup(req: Request, bypassCache = false, opts?: { bypassEspn?: bool
     throw new Error(sourceErrors.join("; "));
   }
 
-  updateKnownAndAutoGroups(sourcesSig, rawSourceGroups, autoIncludeNewGroups, hideAdultGroups, marketScope);
+  updateKnownAndAutoGroups(sourcesSig, autoCandidateGroups, autoIncludeNewGroups, hideAdultGroups, marketScope);
+  if (externalSourceGroups.length > 0) {
+    writeKvJson(`external_groups_v1_${sourcesSig}`, sortDiscoveredGroups(externalSourceGroups, []), nowMs);
+  }
   const sourceGroups = sortDiscoveredGroups(rawSourceGroups, selectedGroups);
   const bypassEspn = Boolean(opts?.bypassEspn);
   const tickarrEnabled = getSetting(req, "tickarrMode", "on") === "on";
@@ -3845,6 +4145,7 @@ function getLineup(req: Request, bypassCache = false, opts?: { bypassEspn?: bool
       name: streamName,
       rawTitle: feed.rawTitle,
       url: feed.url,
+      sourceName: feed.sourceName,
       sourcePriority: feed.sourcePriority ?? 999,
       sourceIndex: srcIdx,
       targetGroup,
@@ -4023,6 +4324,7 @@ function getLineup(req: Request, bypassCache = false, opts?: { bypassEspn?: bool
         name: (s.name || "Stream").slice(0, 180),
         rawTitle: s.rawTitle,
         url: cleanUrl,
+        sourceName: s.sourceName,
         sourcePriority: s.sourcePriority,
         sourceIndex: s.sourceIndex,
       });
@@ -4056,11 +4358,41 @@ function cleanPath(rawPath: string): string {
   return q >= 0 ? rawPath.slice(0, q) : rawPath;
 }
 
+const sportsHandle = createSportsHandler();
+
+function isSportsFeedRoute(path: string): boolean {
+  return (
+    path === "/ether/v1/live/sports/events" ||
+    path.startsWith("/ether/v1/live/sports/events/") ||
+    path === "/ether/v1/live/sports/entities" ||
+    path === "/ether/v1/live/sports/standings" ||
+    path === "/ether/v1/screens/sports/sources/game-links"
+  );
+}
+
 export function handle(req: Request) {
   const path = cleanPath(req.path || "/");
 
   if (path === "/ether/health") {
-    return { status: 200, body: { status: "ok", reason: "" } };
+    const sportsCfg = parseSportsSettings(req.settings);
+    return {
+      status: 200,
+      body: {
+        status: "ok",
+        reason: "",
+        provider: "espn",
+        feed: "sports",
+        leagues: sportsCfg.leagues.map((l) => l.id),
+        region: sportsCfg.region,
+      },
+    };
+  }
+
+  if (isSportsFeedRoute(path)) {
+    if (path === "/ether/v1/live/sports/events" && !getBoolSetting(req, "publishLiveEvents", true)) {
+      return { status: 200, body: { events: [], nextPollSec: 60 } };
+    }
+    return sportsHandle(req as any);
   }
 
   if (path === "/ether/configure") {
@@ -4169,11 +4501,34 @@ export function handle(req: Request) {
         errors.selectedGroups = "Select one or more groups.";
       }
     }
-    for (const boolKey of ["autoIncludeNewGroups", "hideAdultGroups", "televisedOnly", "publishLiveEvents"]) {
+    for (const boolKey of ["autoSelectLiveGroups", "autoIncludeNewGroups", "hideAdultGroups", "televisedOnly", "publishLiveEvents"]) {
       if (boolKey in incoming) {
         const val = incoming[boolKey];
         if (val !== undefined && val !== null && typeof val !== "boolean") {
           errors[boolKey] = "Must be true or false.";
+        }
+      }
+    }
+    if (
+      "leagues" in incoming ||
+      "region" in incoming ||
+      "broadcastDisplay" in incoming ||
+      "standingsDefaultLeague" in incoming
+    ) {
+      const sportsCheck = validateSportsConfigure({
+        ...(incoming.leagues !== undefined ? { leagues: incoming.leagues } : {}),
+        ...(incoming.region !== undefined ? { region: incoming.region } : {}),
+        ...(incoming.broadcastDisplay !== undefined ? { broadcastDisplay: incoming.broadcastDisplay } : {}),
+        ...(incoming.standingsDefaultLeague !== undefined
+          ? { standingsDefaultLeague: incoming.standingsDefaultLeague }
+          : {}),
+      });
+      if (sportsCheck.errors) {
+        if (sportsCheck.errors["/leagues"]) errors.leagues = sportsCheck.errors["/leagues"];
+        if (sportsCheck.errors["/region"]) errors.region = sportsCheck.errors["/region"];
+        if (sportsCheck.errors["/broadcastDisplay"]) errors.broadcastDisplay = sportsCheck.errors["/broadcastDisplay"];
+        if (sportsCheck.errors["/standingsDefaultLeague"]) {
+          errors.standingsDefaultLeague = sportsCheck.errors["/standingsDefaultLeague"];
         }
       }
     }
@@ -4192,11 +4547,22 @@ export function handle(req: Request) {
           },
         };
       }
+      const sportsProbe = sportsHandle({ method: "POST", path: "/ether/test", settings: req.settings });
+      if (sportsProbe.status < 400 && (sportsProbe.body as { ok?: boolean } | null)?.ok) {
+        const sportsMsg = String((sportsProbe.body as { message?: string }).message || "ESPN Sports ready");
+        return {
+          status: 200,
+          body: {
+            ok: true,
+            message: `Sports feed OK (${sportsMsg}). No IPTV source granted or configured yet for Live TV event channels.`,
+          },
+        };
+      }
       return {
         status: 200,
         body: {
           ok: false,
-          message: "No M3U URL or Xtream Codes login saved in plugin settings. Click Save before running Test.",
+          message: "No IPTV source granted in plugin permissions and no M3U URL or Xtream Codes login saved in plugin settings.",
         },
       };
     }
@@ -4208,7 +4574,12 @@ export function handle(req: Request) {
       const discovered: string[] = [];
 
       for (const src of cfg.sources) {
-        if (src.kind === "xtream") {
+        if (src.kind === "ether") {
+          const groupNames = src.groups.map((g) => g.name).filter(Boolean);
+          sourceStatuses.push(`${src.label}: Ether ${src.providerKind.toUpperCase()} (${groupNames.length} groups)`);
+          discovered.push(...groupNames);
+          if (groupNames.length > 0) xtreamOk = true;
+        } else if (src.kind === "xtream") {
           const acct = checkXtreamAccount(src.server, src.username, src.password);
           if (acct.ok) xtreamOk = true;
           sourceStatuses.push(`${src.label}: ${acct.message}`);
@@ -4269,11 +4640,15 @@ export function handle(req: Request) {
         ? ` Serving ${cached.channels.length} active live/PPV event channels (${cached.espnMatchedCount} matched with ESPN/Tickarr).`
         : " Ready — event channels will load on next refresh.";
 
+      const matchVerb = cfg.usingAutoSelectedGroups
+        ? `Auto-selected ${matchedGroupCount} live/PPV groups`
+        : `Matched ${matchedGroupCount} selected groups`;
+
       return {
         status: 200,
         body: {
           ok: matchedGroupCount > 0 || xtreamOk || cfg.m3uSources.length > 0,
-          message: `${sourceStatuses.join(" | ")}. Matched ${matchedGroupCount} selected groups across ${allGroups.length} provider groups.${lineupSummary}`,
+          message: `${sourceStatuses.join(" | ")}. ${matchVerb} across ${allGroups.length} provider groups.${lineupSummary}`,
         },
       };
     } catch (e) {
@@ -4297,12 +4672,22 @@ export function handle(req: Request) {
           group: c.group,
           logo: c.logo,
           guideId: c.guideId,
-          streamUrl: capped[0]?.url || "",
-          streams: capped.map((s, idx) => ({
-            name: (s.name || `Stream ${idx + 1}`).slice(0, 180),
-            url: s.url,
-            priority: idx,
-          })),
+          ...(capped[0]?.url.startsWith("livetv-ref://")
+            ? { streamRef: capped[0].url }
+            : { streamUrl: capped[0]?.url || "" }),
+          streams: capped.map((s, idx) =>
+            s.url.startsWith("livetv-ref://")
+              ? {
+                  name: (s.name || `Stream ${idx + 1}`).slice(0, 180),
+                  streamRef: s.url,
+                  priority: idx,
+                }
+              : {
+                  name: (s.name || `Stream ${idx + 1}`).slice(0, 180),
+                  url: s.url,
+                  priority: idx,
+                },
+          ),
           programmes: c.programmes,
         };
       });
@@ -4359,15 +4744,43 @@ export function handle(req: Request) {
     }
     const rawQ = (req.query as Record<string, unknown> | undefined)?.q;
     const q = String(Array.isArray(rawQ) ? rawQ[0] ?? "" : rawQ ?? "").trim().toLowerCase();
+    const excludedGroupNames = new Set<string>();
+    const enabledGroupNames = new Set<string>();
+    const adultGroupNames = new Set<string>();
+    const nonAdultGroupNames = new Set<string>();
+    for (const src of cfg.sources) {
+      if (src.kind !== "ether") continue;
+      for (const g of src.groups) {
+        if (!g.name) continue;
+        const low = g.name.toLowerCase();
+        if (g.excluded) excludedGroupNames.add(low);
+        else enabledGroupNames.add(low);
+        if (g.adult) adultGroupNames.add(low);
+        else nonAdultGroupNames.add(low);
+      }
+    }
+    const extCached = readKvJsonStale<string[]>(`external_groups_v1_${cfg.sourcesSig}`, 7 * 24 * 3600 * 1000, Date.now());
+    const externalGroupNames = new Set<string>(
+      Array.isArray(extCached) ? extCached.map((g) => String(g).toLowerCase()) : [],
+    );
     const groups = discoverGroupsForSources(cfg, Date.now(), true).filter((g) => {
-      if (cfg.hideAdultGroups && isAdultGroup(g)) return false;
-      if (q && !g.toLowerCase().includes(q)) return false;
+      const low = g.toLowerCase();
+      const isEtherAdultOnly = adultGroupNames.has(low) && !nonAdultGroupNames.has(low) && !externalGroupNames.has(low);
+      if (cfg.hideAdultGroups && (isAdultGroup(g) || isEtherAdultOnly)) return false;
+      if (q && !low.includes(q)) return false;
       return true;
     });
     const sorted = sortDiscoveredGroups(groups, cfg.selectedGroups);
     return {
       status: 200,
-      body: sorted.map((g) => ({ value: g, label: g })),
+      body: sorted.map((g) => {
+        const low = g.toLowerCase();
+        const isExcludedOnly = excludedGroupNames.has(low) && !enabledGroupNames.has(low) && !externalGroupNames.has(low);
+        return {
+          value: g,
+          label: isExcludedOnly ? `${g} (excluded in Live TV)` : g,
+        };
+      }),
     };
   }
 
@@ -4598,7 +5011,7 @@ export function handle(req: Request) {
     let espnMatchedCount = 0;
     let notice = !cfg.hasAnySource
       ? "$t:missing_source"
-      : cfg.selectedGroups.length === 0
+      : cfg.selectedGroups.length === 0 && !cfg.usingAutoSelectedGroups
         ? "$t:no_categories_selected"
         : "";
     try {
@@ -4609,7 +5022,7 @@ export function handle(req: Request) {
       if (cached) {
         channels = cached.channels;
         espnMatchedCount = cached.espnMatchedCount;
-      } else if (cfg.hasAnySource && cfg.selectedGroups.length > 0) {
+      } else if (cfg.hasAnySource && (cfg.selectedGroups.length > 0 || cfg.usingAutoSelectedGroups)) {
         notice = "$t:overview_warming";
       }
     } catch {
@@ -4636,7 +5049,13 @@ export function handle(req: Request) {
     const sourceHasError = (label: string) =>
       timingErrors.some((err) => err.toLowerCase().includes(label.toLowerCase()));
 
+    const sportsCfg = parseSportsSettings(req.settings);
     const healthItems = [
+      {
+        label: "Sports feed",
+        value: `${sportsCfg.leagues.length} leagues · ${sportsCfg.region.toUpperCase()}`,
+        level: "ok",
+      },
       ...cfg.sources.map((s) => ({
         label: s.label,
         value: `${s.kind.toUpperCase()} · P${s.priority}`,
@@ -4652,13 +5071,26 @@ export function handle(req: Request) {
     const toTableRow = (c: EventChannel, isLiveRow: boolean) => {
       const topQuality = c.streams[0] ? formatQualityBadge(c.streams[0].rawTitle || c.streams[0].name) : "";
       const isDelayed = isLiveRow && c.liveMeta?.state === "delayed";
+      const broadcastLabel = (c.liveMeta?.broadcasts || []).slice(0, 2).join(" / ");
+      const baseNowPlaying = c.statusDetail || (isLiveRow ? "Live" : "Scheduled");
+      const showBroadcastInStatus =
+        sportsCfg.broadcastDisplay === "status" ||
+        (sportsCfg.broadcastDisplay === "live_only" && isLiveRow);
+      const nowPlaying =
+        showBroadcastInStatus &&
+        broadcastLabel &&
+        !baseNowPlaying.toLowerCase().includes(broadcastLabel.toLowerCase())
+          ? `${baseNowPlaying} · ${broadcastLabel}`
+          : baseNowPlaying;
       const streamRows = c.streams.slice(0, 16).map((s, idx) => {
         const sQuality = formatQualityBadge(s.rawTitle || s.name);
         const srcLabel =
           s.sourceIndex !== undefined && cfg.sources[s.sourceIndex]?.label
             ? cfg.sources[s.sourceIndex].label
             : "Source";
-        const host = extractStreamHostname(s.url);
+        const host = s.url.startsWith("livetv-ref://")
+          ? s.sourceName || undefined
+          : extractStreamHostname(s.url);
         return {
           id: `${c.id}_s_${idx}`,
           priority: idx === 0 ? "Primary" : `Backup #${idx + 1}`,
@@ -4676,7 +5108,7 @@ export function handle(req: Request) {
         name: c.name,
         group: c.group,
         logo: c.logo || "",
-        nowPlaying: c.statusDetail || (isLiveRow ? "Live" : "Scheduled"),
+        nowPlaying,
         level: isLiveRow ? (isDelayed ? "warn" : "ok") : "off",
         statusLabel: isLiveRow
           ? isDelayed
@@ -4690,6 +5122,7 @@ export function handle(req: Request) {
         streamsVariant: c.streams.length > 1 ? "success" : "secondary",
         channelLabel: `#${c.number} · ${c.group}`,
         guideLabel: c.guideId,
+        broadcastLabel: broadcastLabel || "—",
         streamRows,
       };
     };
@@ -4759,6 +5192,11 @@ export function handle(req: Request) {
                   kind: "summary-line",
                   label: "$t:drawer_guide",
                   value: { kind: "text", field: { $: "guideLabel" } },
+                },
+                {
+                  kind: "summary-line",
+                  label: "$t:drawer_broadcast",
+                  value: { kind: "text", field: { $: "broadcastLabel" } },
                 },
                 {
                   kind: "table",
@@ -4942,6 +5380,7 @@ export {
   tzOffsetHoursFromLabel,
   parseTitleTimestampMs,
   compileGroupMatcher,
+  isLikelyLiveEventGroup,
   scoreStreamResolution,
   formatQualityBadge,
   isValidHttpUrl,
@@ -4955,6 +5394,7 @@ export {
   normalizeEventDedupeKey,
   classifySport,
   hasExplicitCalendarDate,
+  isPlaceholderOrNonLive,
 };
 
 (globalThis as unknown as { handle?: typeof handle }).handle = handle;
