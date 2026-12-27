@@ -5,7 +5,7 @@ import {
 } from "./sports/handler.ts";
 
 /**
- * Unified Sports & Live Events plugin (community.live-events v0.11.0-dev.5).
+ * Unified Sports & Live Events plugin (community.live-events v0.11.0).
  *
  * Replaces individual per-sport M3U plugins with a single KV-cached source:
  * - Blocks empty numbered channel slots (FLSP 0908, Paramount 040, DAZN 086 CA, etc.),

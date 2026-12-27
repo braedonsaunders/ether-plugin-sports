@@ -1,6 +1,6 @@
 {
   "id": "community.live-events",
-  "version": "0.11.0-dev.14",
+  "version": "0.11.0",
   "name": "Sports & Live Events",
   "description": "Live sports scores, standings, schedules, and failover IPTV event channels across 18+ leagues.",
   "ether": {

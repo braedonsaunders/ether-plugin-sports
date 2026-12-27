@@ -33,7 +33,7 @@ npm test
 ether plugin check .
 
 # Pack verified archive
-ether plugin pack -o dist/community.live-events-0.11.0-dev.3.etherpkg .
+ether plugin pack -o dist/community.live-events-0.11.0.etherpkg .
 ```
 
 ## License & Attribution
