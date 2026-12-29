@@ -17,7 +17,7 @@ jobs:
       contents: write
     env:
       # Ether release whose `ether plugin` kit checks and packs this plugin.
-      ETHER_REF: ${{ vars.ETHER_REF || 'v0.4.2' }}
+      ETHER_REF: v0.4.2
     steps:
       - uses: actions/checkout@v4
       - name: Fetch Ether
@@ -39,7 +39,7 @@ jobs:
       - name: Stage the plugin
         run: |
           mkdir -p "$RUNNER_TEMP/plugin"
-          git archive HEAD LICENSE MIN_ETHER CHANGELOG.md README.md manifest.json package.json package-lock.json settings.schema.json assets i18n screens src surfaces tests | tar -xf - -C "$RUNNER_TEMP/plugin"
+          git archive HEAD .gitignore LICENSE MIN_ETHER CHANGELOG.md README.md manifest.json package.json package-lock.json settings.schema.json assets i18n screens src surfaces tests | tar -xf - -C "$RUNNER_TEMP/plugin"
       - uses: actions/setup-node@v4
         with:
           node-version: '26'
@@ -62,7 +62,7 @@ jobs:
           ether plugin pack -o "$out" "$RUNNER_TEMP/plugin"
           ether plugin check "$out"
           echo "id=$id" >> "$GITHUB_OUTPUT"; echo "version=$ver" >> "$GITHUB_OUTPUT"; echo "pkg=$out" >> "$GITHUB_OUTPUT"
-      - name: Release
+      - name: Draft release for verification
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
@@ -72,4 +72,4 @@ jobs:
           min=$(tr -d ' \n' < MIN_ETHER)
           notes="minEther: $min"
           if [ -f CHANGELOG.md ]; then notes="$notes"$'\n\n'"$(awk -v v="## ${{ steps.pack.outputs.version }}" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md)"; fi
-          gh release create "$tag" "${{ steps.pack.outputs.pkg }}" --title "${{ steps.pack.outputs.id }} ${{ steps.pack.outputs.version }}" --notes "$notes"
+          gh release create "$tag" --draft --verify-tag "${{ steps.pack.outputs.pkg }}" --title "${{ steps.pack.outputs.id }} ${{ steps.pack.outputs.version }}" --notes "$notes"
