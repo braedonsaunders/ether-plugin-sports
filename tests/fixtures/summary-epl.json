@@ -43,11 +43,11 @@
             "team": {
               "id": "306",
               "uid": "s:600~t:306",
-              "location": "Hull City",
-              "name": "Hull City",
+              "location": "Northmill 0A3886E",
+              "name": "Northmill 0A3886E",
               "abbreviation": "HUL",
-              "displayName": "Hull City",
-              "shortDisplayName": "Hull",
+              "displayName": "Northmill 0A3886E",
+              "shortDisplayName": "Northmill D79FEFD",
               "color": "f28800",
               "alternateColor": "ffffff",
               "logos": [
@@ -94,11 +94,11 @@
             "team": {
               "id": "331",
               "uid": "s:600~t:331",
-              "location": "Brighton & Hove Albion",
-              "name": "Brighton & Hove Albion",
+              "location": "Northmill A70253E",
+              "name": "Northmill A70253E",
               "abbreviation": "BHA",
-              "displayName": "Brighton & Hove Albion",
-              "shortDisplayName": "Brighton",
+              "displayName": "Northmill A70253E",
+              "shortDisplayName": "Northmill BF5ADE3",
               "color": "0606fa",
               "alternateColor": "005F60",
               "logos": [
@@ -1104,10 +1104,10 @@
     "venue": {
       "id": "3670",
       "guid": "bd67688d-55e1-3e89-8b16-03e3672fab20",
-      "fullName": "The MKM Stadium",
-      "shortName": "The MKM Stadium",
+      "fullName": "Harbor BE4E10A",
+      "shortName": "Harbor BE4E10A",
       "address": {
-        "city": "Hull",
+        "city": "Northmill D79FEFD",
         "country": "England"
       },
       "images": []
@@ -1155,11 +1155,11 @@
         "team": {
           "id": "306",
           "uid": "s:600~t:306",
-          "location": "Hull City",
-          "name": "Hull City",
+          "location": "Northmill 0A3886E",
+          "name": "Northmill 0A3886E",
           "abbreviation": "HUL",
-          "displayName": "Hull City",
-          "shortDisplayName": "Hull",
+          "displayName": "Northmill 0A3886E",
+          "shortDisplayName": "Northmill D79FEFD",
           "color": "f28800",
           "alternateColor": "ffffff",
           "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/306.png"
@@ -1223,11 +1223,11 @@
         "team": {
           "id": "331",
           "uid": "s:600~t:331",
-          "location": "Brighton & Hove Albion",
-          "name": "Brighton & Hove Albion",
+          "location": "Northmill A70253E",
+          "name": "Northmill A70253E",
           "abbreviation": "BHA",
-          "displayName": "Brighton & Hove Albion",
-          "shortDisplayName": "Brighton",
+          "displayName": "Northmill A70253E",
+          "shortDisplayName": "Northmill BF5ADE3",
           "color": "0606fa",
           "alternateColor": "005F60",
           "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/331.png"
@@ -1316,8 +1316,8 @@
         "text": "Yellow Card",
         "type": "yellow-card"
       },
-      "text": "Luka Vuskovic (Brighton and Hove Albion) is shown the yellow card.",
-      "shortText": "Luka Vuskovic Yellow Card",
+      "text": "Harbor 729DA70 (Northmill BF5ADE3 and Hove Albion) is shown the yellow card.",
+      "shortText": "Harbor 729DA70 Yellow Card",
       "period": {
         "number": 1
       },
@@ -1328,7 +1328,7 @@
       "scoringPlay": false,
       "team": {
         "id": "331",
-        "displayName": "Brighton & Hove Albion"
+        "displayName": "Northmill A70253E"
       },
       "wallclock": "2026-11-22T14:35:26Z",
       "shootout": false
@@ -1340,8 +1340,8 @@
         "text": "Yellow Card",
         "type": "yellow-card"
       },
-      "text": "Nobel Mendy (Hull City) is shown the yellow card.",
-      "shortText": "Nobel Mendy Yellow Card",
+      "text": "Harbor E95E0C2 (Northmill 0A3886E) is shown the yellow card.",
+      "shortText": "Harbor E95E0C2 Yellow Card",
       "period": {
         "number": 1
       },
@@ -1352,7 +1352,7 @@
       "scoringPlay": false,
       "team": {
         "id": "306",
-        "displayName": "Hull City"
+        "displayName": "Northmill 0A3886E"
       },
       "wallclock": "2026-11-22T14:38:31Z",
       "shootout": false
@@ -1364,7 +1364,7 @@
         "text": "Start Delay",
         "type": "start-delay"
       },
-      "text": "Delay in match because of an injury Tim Iroegbunam (Hull City).",
+      "text": "Delay in match because of an injury Tim Iroegbunam (Northmill 0A3886E).",
       "period": {
         "number": 1
       },
@@ -1375,7 +1375,7 @@
       "scoringPlay": false,
       "team": {
         "id": "306",
-        "displayName": "Hull City"
+        "displayName": "Northmill 0A3886E"
       },
       "wallclock": "2026-11-22T14:44:34Z",
       "shootout": false
@@ -1397,7 +1397,7 @@
       "scoringPlay": false,
       "team": {
         "id": "331",
-        "displayName": "Brighton & Hove Albion"
+        "displayName": "Northmill A70253E"
       },
       "wallclock": "2026-11-22T14:44:34Z",
       "shootout": false
@@ -1420,7 +1420,7 @@
       "scoringPlay": false,
       "team": {
         "id": "306",
-        "displayName": "Hull City"
+        "displayName": "Northmill 0A3886E"
       },
       "wallclock": "2026-11-22T14:46:24Z",
       "shootout": false
@@ -1442,7 +1442,7 @@
       "scoringPlay": false,
       "team": {
         "id": "331",
-        "displayName": "Brighton & Hove Albion"
+        "displayName": "Northmill A70253E"
       },
       "wallclock": "2026-11-22T14:46:24Z",
       "shootout": false
@@ -1454,8 +1454,8 @@
         "text": "Substitution",
         "type": "substitution"
       },
-      "text": "Substitution, Hull City. Lucas Gourna-Douath replaces Tim Iroegbunam because of an injury.",
-      "shortText": "Lucas Gourna-Douath Substitution",
+      "text": "Substitution, Northmill 0A3886E. Harbor 8A0234F replaces Tim Iroegbunam because of an injury.",
+      "shortText": "Harbor 8A0234F Substitution",
       "period": {
         "number": 1
       },
@@ -1466,7 +1466,7 @@
       "scoringPlay": false,
       "team": {
         "id": "306",
-        "displayName": "Hull City"
+        "displayName": "Northmill 0A3886E"
       },
       "wallclock": "2026-11-22T14:46:25Z",
       "shootout": false
@@ -1496,7 +1496,7 @@
         "text": "Substitution",
         "type": "substitution"
       },
-      "text": "Substitution, Hull City. Sorba Thomas replaces Mohamed-Ali Cho.",
+      "text": "Substitution, Northmill 0A3886E. Sorba Thomas replaces Mohamed-Ali Cho.",
       "shortText": "Sorba Thomas Substitution",
       "period": {
         "number": 2
@@ -1508,7 +1508,7 @@
       "scoringPlay": false,
       "team": {
         "id": "306",
-        "displayName": "Hull City"
+        "displayName": "Northmill 0A3886E"
       },
       "wallclock": "2026-11-22T15:06:38Z",
       "shootout": false
@@ -1538,8 +1538,8 @@
         "text": "Yellow Card",
         "type": "yellow-card"
       },
-      "text": "Lucas Gourna-Douath (Hull City) Yellow Card at 59'",
-      "shortText": "Lucas Gourna-Douath Yellow Card",
+      "text": "Harbor 8A0234F (Northmill 0A3886E) Yellow Card at 59'",
+      "shortText": "Harbor 8A0234F Yellow Card",
       "period": {
         "number": 2
       },
@@ -1550,7 +1550,7 @@
       "scoringPlay": false,
       "team": {
         "id": "306",
-        "displayName": "Hull City"
+        "displayName": "Northmill 0A3886E"
       },
       "wallclock": "2026-11-22T15:19:59Z",
       "shootout": false

@@ -37,7 +37,7 @@
       "id": "401892754",
       "uid": "s:70~l:90~e:401892754",
       "date": "2026-11-21T18:00Z",
-      "name": "Edmonton Oilers at Carolina Hurricanes",
+      "name": "Northmill 759AA84 at Northmill 61555A4",
       "shortName": "EDM @ CAR",
       "season": {
         "year": 2027,
@@ -98,7 +98,7 @@
           },
           "venue": {
             "id": "999",
-            "fullName": "Lenovo Center",
+            "fullName": "Harbor C7BD375",
             "address": {
               "city": "Raleigh",
               "state": "NC",
@@ -128,9 +128,9 @@
                 "playerId": 4565259,
                 "athlete": {
                   "id": "4565259",
-                  "fullName": "Pyotr Kochetkov",
-                  "displayName": "Pyotr Kochetkov",
-                  "shortName": "P. Kochetkov",
+                  "fullName": "Harbor D34BB3A",
+                  "displayName": "Harbor D34BB3A",
+                  "shortName": "Harbor C6B09C2",
                   "links": [
                     {
                       "rel": [
@@ -200,9 +200,9 @@
                 "playerId": 4894487,
                 "athlete": {
                   "id": "4894487",
-                  "fullName": "Devon Levi",
-                  "displayName": "Devon Levi",
-                  "shortName": "D. Levi",
+                  "fullName": "Harbor 19320E9",
+                  "displayName": "Harbor 19320E9",
+                  "shortName": "Harbor 8138271",
                   "links": [
                     {
                       "rel": [
@@ -272,9 +272,9 @@
                 "playerId": 4352683,
                 "athlete": {
                   "id": "4352683",
-                  "fullName": "Andrei Svechnikov",
-                  "displayName": "Andrei Svechnikov",
-                  "shortName": "A. Svechnikov",
+                  "fullName": "Harbor 5801D1E",
+                  "displayName": "Harbor 5801D1E",
+                  "shortName": "Harbor 722FCFE",
                   "links": [
                     {
                       "rel": [
@@ -344,9 +344,9 @@
                 "playerId": 3904173,
                 "athlete": {
                   "id": "3904173",
-                  "fullName": "Sebastian Aho",
-                  "displayName": "Sebastian Aho",
-                  "shortName": "S. Aho",
+                  "fullName": "Harbor E3A35CD",
+                  "displayName": "Harbor E3A35CD",
+                  "shortName": "Harbor 9782662",
                   "links": [
                     {
                       "rel": [
@@ -416,9 +416,9 @@
                 "playerId": 5428,
                 "athlete": {
                   "id": "5428",
-                  "fullName": "Taylor Hall",
-                  "displayName": "Taylor Hall",
-                  "shortName": "T. Hall",
+                  "fullName": "Harbor 11BF4BE",
+                  "displayName": "Harbor 11BF4BE",
+                  "shortName": "Harbor B62EF2A",
                   "links": [
                     {
                       "rel": [
@@ -606,11 +606,11 @@
               "team": {
                 "id": "7",
                 "uid": "s:70~l:90~t:7",
-                "location": "Carolina",
-                "name": "Hurricanes",
+                "location": "Northmill E1F40F5",
+                "name": "Northmill D0E320C",
                 "abbreviation": "CAR",
-                "displayName": "Carolina Hurricanes",
-                "shortDisplayName": "Hurricanes",
+                "displayName": "Northmill 61555A4",
+                "shortDisplayName": "Northmill D0E320C",
                 "color": "e30426",
                 "alternateColor": "000000",
                 "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/scoreboard/car.png",
@@ -694,11 +694,11 @@
               "team": {
                 "id": "6",
                 "uid": "s:70~l:90~t:6",
-                "location": "Edmonton",
-                "name": "Oilers",
+                "location": "Northmill A5F0D2D",
+                "name": "Northmill 95C7DD5",
                 "abbreviation": "EDM",
-                "displayName": "Edmonton Oilers",
-                "shortDisplayName": "Oilers",
+                "displayName": "Northmill 759AA84",
+                "shortDisplayName": "Northmill 95C7DD5",
                 "color": "00205b",
                 "alternateColor": "ff4c00",
                 "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/scoreboard/edm.png",
@@ -719,7 +719,7 @@
       "id": "401892755",
       "uid": "s:70~l:90~e:401892755",
       "date": "2026-11-21T20:30Z",
-      "name": "Chicago Blackhawks at Calgary Flames",
+      "name": "Northmill 61C572E at Northmill BDCDF07",
       "shortName": "CHI @ CGY",
       "season": {
         "year": 2027,
@@ -781,9 +781,9 @@
           },
           "venue": {
             "id": "1843",
-            "fullName": "Scotiabank Saddledome",
+            "fullName": "Harbor 95261B8",
             "address": {
-              "city": "Calgary",
+              "city": "Northmill 4DCBD74",
               "state": "AB",
               "country": "Canada"
             },
@@ -812,9 +812,9 @@
                 "playerId": 4565234,
                 "athlete": {
                   "id": "4565234",
-                  "fullName": "Spencer Knight",
-                  "displayName": "Spencer Knight",
-                  "shortName": "S. Knight",
+                  "fullName": "Harbor 235B8D8",
+                  "displayName": "Harbor 235B8D8",
+                  "shortName": "Harbor 41A6587",
                   "links": [
                     {
                       "rel": [
@@ -884,9 +884,9 @@
                 "playerId": 4587952,
                 "athlete": {
                   "id": "4587952",
-                  "fullName": "Dustin Wolf",
-                  "displayName": "Dustin Wolf",
-                  "shortName": "D. Wolf",
+                  "fullName": "Harbor 662C42E",
+                  "displayName": "Harbor 662C42E",
+                  "shortName": "Harbor B2F571E",
                   "links": [
                     {
                       "rel": [
@@ -956,9 +956,9 @@
                 "playerId": 2562636,
                 "athlete": {
                   "id": "2562636",
-                  "fullName": "Ryan Strome",
-                  "displayName": "Ryan Strome",
-                  "shortName": "R. Strome",
+                  "fullName": "Harbor 519B7FB",
+                  "displayName": "Harbor 519B7FB",
+                  "shortName": "Harbor A70FE6A",
                   "links": [
                     {
                       "rel": [
@@ -1028,9 +1028,9 @@
                 "playerId": 3735,
                 "athlete": {
                   "id": "3735",
-                  "fullName": "Patrick Kane",
-                  "displayName": "Patrick Kane",
-                  "shortName": "P. Kane",
+                  "fullName": "Harbor 5384AE3",
+                  "displayName": "Harbor 5384AE3",
+                  "shortName": "Harbor BD926BB",
                   "links": [
                     {
                       "rel": [
@@ -1100,9 +1100,9 @@
                 "playerId": 4587843,
                 "athlete": {
                   "id": "4587843",
-                  "fullName": "Yegor Sharangovich",
-                  "displayName": "Yegor Sharangovich",
-                  "shortName": "Y. Sharangovich",
+                  "fullName": "Harbor BB6F35C",
+                  "displayName": "Harbor BB6F35C",
+                  "shortName": "Harbor 9BB68F2",
                   "links": [
                     {
                       "rel": [
@@ -1297,11 +1297,11 @@
               "team": {
                 "id": "3",
                 "uid": "s:70~l:90~t:3",
-                "location": "Calgary",
-                "name": "Flames",
+                "location": "Northmill 4DCBD74",
+                "name": "Northmill 526A6F6",
                 "abbreviation": "CGY",
-                "displayName": "Calgary Flames",
-                "shortDisplayName": "Flames",
+                "displayName": "Northmill BDCDF07",
+                "shortDisplayName": "Northmill 526A6F6",
                 "color": "dd1a32",
                 "alternateColor": "000000",
                 "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/scoreboard/cgy.png",
@@ -1390,11 +1390,11 @@
               "team": {
                 "id": "4",
                 "uid": "s:70~l:90~t:4",
-                "location": "Chicago",
-                "name": "Blackhawks",
+                "location": "Northmill 0F5D983",
+                "name": "Northmill 17480F9",
                 "abbreviation": "CHI",
-                "displayName": "Chicago Blackhawks",
-                "shortDisplayName": "Blackhawks",
+                "displayName": "Northmill 61C572E",
+                "shortDisplayName": "Northmill 17480F9",
                 "color": "e31937",
                 "alternateColor": "000000",
                 "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/scoreboard/chi.png",
@@ -1415,7 +1415,7 @@
       "id": "401892768",
       "uid": "s:70~l:90~e:401892768",
       "date": "2026-11-22T17:30Z",
-      "name": "Carolina Hurricanes at New York Rangers",
+      "name": "Northmill 61555A4 at Northmill 3C2AC63",
       "shortName": "CAR @ NYR",
       "season": {
         "year": 2027,
@@ -1463,9 +1463,9 @@
           },
           "venue": {
             "id": "1830",
-            "fullName": "Madison Square Garden",
+            "fullName": "Harbor FEA8E1E",
             "address": {
-              "city": "New York",
+              "city": "Northmill 815ECA9",
               "state": "NY",
               "country": "USA"
             },
@@ -1611,11 +1611,11 @@
               "team": {
                 "id": "13",
                 "uid": "s:70~l:90~t:13",
-                "location": "New York",
-                "name": "Rangers",
+                "location": "Northmill 815ECA9",
+                "name": "Northmill B3B94EB",
                 "abbreviation": "NYR",
-                "displayName": "New York Rangers",
-                "shortDisplayName": "Rangers",
+                "displayName": "Northmill 3C2AC63",
+                "shortDisplayName": "Northmill B3B94EB",
                 "color": "0056ae",
                 "alternateColor": "e51937",
                 "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/scoreboard/nyr.png",
@@ -1685,11 +1685,11 @@
               "team": {
                 "id": "7",
                 "uid": "s:70~l:90~t:7",
-                "location": "Carolina",
-                "name": "Hurricanes",
+                "location": "Northmill E1F40F5",
+                "name": "Northmill D0E320C",
                 "abbreviation": "CAR",
-                "displayName": "Carolina Hurricanes",
-                "shortDisplayName": "Hurricanes",
+                "displayName": "Northmill 61555A4",
+                "shortDisplayName": "Northmill D0E320C",
                 "color": "e30426",
                 "alternateColor": "000000",
                 "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/scoreboard/car.png",
@@ -1710,7 +1710,7 @@
       "id": "401892769",
       "uid": "s:70~l:90~e:401892769",
       "date": "2026-11-22T22:00Z",
-      "name": "Buffalo Sabres at Tampa Bay Lightning",
+      "name": "Northmill 64FAFFE at Northmill 6814193",
       "shortName": "BUF @ TB",
       "season": {
         "year": 2027,
@@ -1758,7 +1758,7 @@
           },
           "venue": {
             "id": "1396",
-            "fullName": "Benchmark International Arena",
+            "fullName": "Harbor 45C4884",
             "address": {
               "city": "Tampa",
               "state": "FL",
@@ -1906,11 +1906,11 @@
               "team": {
                 "id": "20",
                 "uid": "s:70~l:90~t:20",
-                "location": "Tampa Bay",
-                "name": "Lightning",
+                "location": "Northmill A512FED",
+                "name": "Northmill 41E68F2",
                 "abbreviation": "TB",
-                "displayName": "Tampa Bay Lightning",
-                "shortDisplayName": "Lightning",
+                "displayName": "Northmill 6814193",
+                "shortDisplayName": "Northmill 41E68F2",
                 "color": "003e7e",
                 "alternateColor": "ffffff",
                 "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/scoreboard/tb.png",
@@ -1980,11 +1980,11 @@
               "team": {
                 "id": "2",
                 "uid": "s:70~l:90~t:2",
-                "location": "Buffalo",
-                "name": "Sabres",
+                "location": "Northmill 00B1730",
+                "name": "Northmill 8A705FE",
                 "abbreviation": "BUF",
-                "displayName": "Buffalo Sabres",
-                "shortDisplayName": "Sabres",
+                "displayName": "Northmill 64FAFFE",
+                "shortDisplayName": "Northmill 8A705FE",
                 "color": "00468b",
                 "alternateColor": "fdb71a",
                 "logo": "https://a.espncdn.com/i/teamlogos/nhl/500/scoreboard/buf.png",

@@ -278,7 +278,7 @@
       {
         "type": "text",
         "text": "{s:noGames}",
-        "when": [{ "test": "src.live.events", "not": true }, { "test": "src.live" }, { "test": "src.live.$error", "not": true }],
+        "when": [{ "test": "src.live.events", "not": true }, { "test": "src.live" }, { "test": "src.live.$pending", "not": true }, { "test": "src.live.$error", "not": true }],
         "style": { "font-size": "13px", "font-weight": "500", "color": "$ui.inkQuiet", "padding": "0px 12px" }
       },
       {

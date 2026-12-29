@@ -9,9 +9,9 @@
   "section_standings": "Standings",
   "section_teams": "Teams",
   "setting_leagues_label": "Leagues",
-  "setting_leagues_hint": "Choose which leagues appear on the Sports screen and in live score feeds",
+  "setting_leagues_hint": "Choose which leagues appear on the Sports screen and in live score feeds.",
   "setting_region_label": "Broadcast region",
-  "setting_region_hint": "Prefer television and streaming broadcast networks for your region",
+  "setting_region_hint": "Prefer television and streaming broadcast networks for your region.",
   "league_nfl": "NFL",
   "league_nba": "NBA",
   "league_nhl": "NHL",
@@ -41,5 +41,14 @@
   "surface_ticker": "Scores ticker",
   "setting_ticker": "Scores ticker",
   "surface_alert": "Game alerts",
-  "surface_tonight": "Your teams tonight"
+  "surface_tonight": "Your teams tonight",
+  "broadcast_display_live_only": "Add live status",
+  "broadcast_display_status": "Live & upcoming",
+  "broadcast_display_vela_only": "Vela cards only",
+  "noStandings": "No standings available for this league.",
+  "setting_broadcast_display_hint": "On Vela’s Sports page only, show channels on cards by default, by live status, or by live status and start times.",
+  "setting_broadcast_display_label": "Channels on Vela’s Sports page",
+  "scheduleHint": "Choose a date below to see the schedule.",
+  "scheduleFailed": "The schedule could not be loaded.",
+  "standingsFailed": "Standings could not be loaded."
 }

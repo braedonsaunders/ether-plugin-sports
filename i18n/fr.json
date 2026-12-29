@@ -41,5 +41,14 @@
   "surface_ticker": "Bandeau des scores",
   "setting_ticker": "Bandeau des scores",
   "surface_alert": "Alertes de match",
-  "surface_tonight": "Vos équipes ce soir"
+  "surface_tonight": "Vos équipes ce soir",
+  "broadcast_display_live_only": "Avec le direct",
+  "broadcast_display_status": "Direct et à venir",
+  "broadcast_display_vela_only": "Fiches Vela",
+  "noStandings": "Aucun classement pour cette ligue.",
+  "setting_broadcast_display_hint": "Sur la page Sports de Vela uniquement, chaînes sur la fiche par défaut, près du direct ou du direct et des horaires.",
+  "setting_broadcast_display_label": "Chaînes de la page Sports de Vela",
+  "scheduleHint": "Choisissez une date ci-dessous pour voir le calendrier.",
+  "scheduleFailed": "Impossible de charger le calendrier.",
+  "standingsFailed": "Impossible de charger le classement."
 }

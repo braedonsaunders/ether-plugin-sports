@@ -39,12 +39,16 @@ export function throwIfFatalHostError(err: unknown): void {
   }
 }
 
+export class SportsUpstreamError extends Error {}
+
 export interface ProviderRuntime {
   http: HostedEtherGlobal["http"];
   cache: KvCache;
   now: () => number;
   log: (level: string, message: string, fields?: Record<string, unknown>) => void;
 }
+
+export type BroadcastDisplayMode = "status" | "live_only" | "vela_only";
 
 export interface ScoreboardQuery {
   leagues: LeagueConfig[];

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 
-import { isCloseGame } from "../src/close.ts";
+import { isCloseGame } from "../src/sports/close.ts";
 import type {
   EntitiesResponse,
   EventsResponse,
@@ -12,11 +12,11 @@ import type {
   HostFetchResponse,
   LiveEventDetail,
   StandingsResponse,
-} from "../src/contract.ts";
-import { buildMatchHints, extractBroadcasts } from "../src/hints.ts";
-import { DEFAULT_LEAGUES } from "../src/leagues.ts";
-import { createSportsHandler } from "../src/plugin.ts";
-import type { SportsProvider } from "../src/providers/types.ts";
+} from "../src/sports/contract.ts";
+import { buildMatchHints, extractBroadcasts } from "../src/sports/hints.ts";
+import { DEFAULT_LEAGUES } from "../src/sports/leagues.ts";
+import { createSportsHandler } from "../src/sports/handler.ts";
+import type { SportsProvider } from "../src/sports/providers/types.ts";
 
 function loadFixture(name: string): string {
   return readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
@@ -183,6 +183,11 @@ test("manifest, settings schema, i18n, and 18 default leagues satisfy contract a
   assert.deepEqual(manifest.ether.capabilities, ["live_events", "screens"]);
   assert.equal(manifest.ether.runtime.kind, "hosted");
   assert.equal(manifest.ether.runtime.entry, "src/plugin.ts");
+  assert.equal(manifest.version, "2.2.0");
+  assert.equal(manifest.minEther, "0.3.21");
+  assert.equal(manifest.ether.author.name, "drondeseries");
+  assert.equal(manifest.ether.permissions.livetv, undefined);
+  assert.equal(manifest.ether.contributes.channels, undefined);
   assert.equal(manifest.ether.schedule, undefined, "plugin must never declare a background schedule");
   assert.deepEqual(manifest.ether.permissions.network, [
     "site.api.espn.com",
@@ -216,7 +221,7 @@ test("manifest, settings schema, i18n, and 18 default leagues satisfy contract a
 
   // All 18 default leagues configured in settings schema and registry
   assert.equal(DEFAULT_LEAGUES.length, 18);
-  const leaguesField = schema.fields.find((f: any) => f.key === "leagues");
+  const leaguesField = schema.fields.find((field: any) => field.key === "leagues");
   assert.equal(leaguesField.kind, "multiSelect");
   assert.equal(leaguesField.default.length, 18);
   assert.equal(leaguesField.options.length, 18);
@@ -295,8 +300,8 @@ test("maps recorded NFL, NBA, NHL, EPL, F1, PGA and UFC scoreboards to spec A2 L
   assert.ok(homeNfl.entityId?.startsWith("nfl-"));
   assert.ok(homeNfl.color?.startsWith("#"));
   assert.ok(nflFinal.broadcasts?.some((b) => b.name === "Prime Video" && b.kind === "stream"));
-  assert.ok(nflFinal.matchHints?.terms.includes("Houston Texans"));
-  assert.ok(nflFinal.matchHints?.terms.includes("Texans"));
+  assert.ok(nflFinal.matchHints?.terms.includes("Larkford Jacanas"));
+  assert.ok(nflFinal.matchHints?.terms.includes("Jacanas"));
   assert.ok(nflFinal.matchHints?.terms.includes("HOU"));
   assert.ok(nflFinal.matchHints?.callsigns.includes("Prime Video"));
 
@@ -333,10 +338,10 @@ test("maps recorded NFL, NBA, NHL, EPL, F1, PGA and UFC scoreboards to spec A2 L
   assert.deepEqual(f1.competitors, [], "ranking events must emit competitors: []");
   assert.ok(f1.ranking && f1.ranking.length === 10);
   assert.equal(f1.ranking[0].pos, 1);
-  assert.equal(f1.ranking[0].name, "Max Verstappen");
-  assert.equal(f1.ranking[0].abbr, "VER");
+  assert.equal(f1.ranking[0].name, "Orrin Cairn");
+  assert.equal(f1.ranking[0].abbr, "CAI");
   assert.match(f1.ranking[0].detail || "", /^\d+:\d+:\d+\.\d+$/, "F1 P1 detail should be race time");
-  assert.equal(f1.ranking[0].secondary, "Red Bull");
+  assert.equal(f1.ranking[0].secondary, "Copper Finch Racing");
   assert.match(f1.ranking[1].detail || "", /^\+\d/, "F1 P2+ detail should be time gap");
   assert.ok(f1.ranking[1].secondary, "F1 P2+ secondary should carry constructor");
   for (const r of f1.ranking) {
@@ -362,8 +367,8 @@ test("maps recorded NFL, NBA, NHL, EPL, F1, PGA and UFC scoreboards to spec A2 L
   // UFC selects Main Event (last bout in ESPN payload)
   const ufc = body.events.find((e) => e.league.id === "ufc")!;
   assert.equal(ufc.competitors?.length, 2);
-  assert.ok(ufc.competitors!.some((c) => c.name.includes("Procházka")));
-  assert.ok(ufc.competitors!.some((c) => c.name.includes("Stirling") && c.winner));
+  assert.ok(ufc.competitors!.some((c) => c.name === "Harbor 57D21A5"));
+  assert.ok(ufc.competitors!.some((c) => c.name === "Harbor 61D93E2" && c.winner));
 
   // Verify fetchMany was used with concurrency <= 6
   assert.ok(host.batchCalls.length >= 1);
@@ -430,8 +435,8 @@ test("maps recorded NFL, NBA, and EPL summaries with tables, plays, and 0..1 pro
   const raceTable = f1.tables?.find((t) => t.title === "Race results");
   assert.ok(raceTable, "F1 detail should include Race results table");
   assert.deepEqual(raceTable!.columns, ["Pos", "Driver", "Constructor", "Time / Gap", "Pts"]);
-  assert.equal(raceTable!.rows[0][1], "Max Verstappen");
-  assert.equal(raceTable!.rows[0][2], "Red Bull");
+  assert.equal(raceTable!.rows[0][1], "Orrin Cairn");
+  assert.equal(raceTable!.rows[0][2], "Copper Finch Racing");
   assert.match(raceTable!.rows[0][3], /^\d+:\d+:\d+\.\d+$/);
   assert.equal(raceTable!.rows[0][4], "25");
   assert.ok(f1.tables?.some((t) => t.title === "Weekend sessions"));
@@ -465,15 +470,15 @@ test("maps teams/entities and standings (including sorting unsorted ESPN NBA sta
   const allEnt = handle({ method: "GET", path: "/ether/v1/live/sports/entities?kind=team" });
   assert.equal(allEnt.status, 200);
   const entities = (allEnt.body as EntitiesResponse).entities;
-  assert.ok(entities.some((e) => e.id === "nfl-21" && e.name === "Philadelphia Eagles" && e.color?.startsWith("#")));
+  assert.ok(entities.some((e) => e.id === "nfl-21" && e.name === "Northmill EDCC286" && e.color?.startsWith("#")));
   assert.ok(entities.some((e) => e.league === "epl" && e.abbr === "ARS"));
-  assert.ok(entities.some((e) => e.league === "f1" && e.name === "Mercedes"));
+  assert.ok(entities.some((e) => e.league === "f1" && e.name === "Northmill 3D0E65D"));
 
   // Entity search query q=
   const filtered = handle({
     method: "GET",
     path: "/ether/v1/live/sports/entities",
-    query: { kind: "team", q: "eagles" },
+    query: { kind: "team", q: "EDCC286" },
   });
   assert.equal((filtered.body as EntitiesResponse).entities.length, 1);
   assert.equal((filtered.body as EntitiesResponse).entities[0].abbr, "PHI");
@@ -498,9 +503,9 @@ test("maps teams/entities and standings (including sorting unsorted ESPN NBA sta
   assert.equal(nbaTables.length, 2);
   const east = nbaTables.find((t) => t.title.includes("Eastern"))!;
   assert.equal(east.rows[0][0], "1");
-  assert.equal(east.rows[0][1], "Philadelphia 76ers");
+  assert.equal(east.rows[0][1], "Northmill EDF03AD");
   assert.equal(east.rows[east.rows.length - 1][0], "15");
-  assert.equal(east.rows[east.rows.length - 1][1], "Milwaukee Bucks");
+  assert.equal(east.rows[east.rows.length - 1][1], "Coppervale Redstarts");
 
   // EPL standings
   const eplSt = handle({
@@ -511,7 +516,7 @@ test("maps teams/entities and standings (including sorting unsorted ESPN NBA sta
   const eplTables = (eplSt.body as StandingsResponse).tables;
   assert.equal(eplTables.length, 1);
   assert.deepEqual(eplTables[0].columns, ["#", "Team", "GP", "W", "D", "L", "GF", "GA", "GD", "PTS"]);
-  assert.equal(eplTables[0].rows[0][1], "Arsenal");
+  assert.equal(eplTables[0].rows[0][1], "Dunwick");
 
   // F1 standings uses compact Driver / Constructor tables
   const f1St = handle({
@@ -768,12 +773,13 @@ test("propagates fatal host errors, serves stale cache on transient errors, and 
   const goodCfg = customHandle({
     method: "POST",
     path: "/ether/configure",
-    body: { leagues: ["nfl", "epl", "f1"], region: "ca" },
+    body: { leagues: ["nfl", "epl", "f1"], region: "ca", broadcastDisplay: "vela_only" },
   });
   assert.equal(goodCfg.status, 200);
   assert.deepEqual((goodCfg.body as any).settings, {
     leagues: ["nfl", "epl", "f1"],
     region: "ca",
+    broadcastDisplay: "vela_only",
   });
 });
 
@@ -985,14 +991,14 @@ test("boxing cards use the normal feed and detail routes, with watch hints and r
     return reply.body as LiveEventDetail;
   };
   const events = list();
-  const bivol = events.find((event) => event.title === "Dmitry Bivol vs. Callum Smith")!;
+  const bivol = events.find((event) => event.title === "Arlen Venn vs. Colm Thistle")!;
   assert.equal(bivol.status.state, "pre");
   assert.equal(bivol.start, "2026-12-12T19:30:00.000Z");
-  assert.match(bivol.venue!, /UMMC Arena/);
-  assert.deepEqual(bivol.competitors.map((fighter) => fighter.name), ["Dmitry Bivol", "Callum Smith"]);
+  assert.match(bivol.venue!, /Tarnwick Arena/);
+  assert.deepEqual(bivol.competitors.map((fighter) => fighter.name), ["Arlen Venn", "Colm Thistle"]);
   assert.equal(bivol.broadcasts?.[0].kind, "stream");
   assert.ok(bivol.matchHints?.callsigns.includes("DAZN"));
-  assert.ok(bivol.matchHints?.terms.includes("Albert Ramirez vs. Sharabutdin Ataev"));
+  assert.ok(bivol.matchHints?.terms.includes("Ari Northbank vs. Soren Ashmere"));
   assert.equal("tables" in bivol, false);
   const card = detail(bivol.id).tables?.[0];
   assert.equal(card?.title, "Fight card");
@@ -1002,10 +1008,10 @@ test("boxing cards use the normal feed and detail routes, with watch hints and r
   assert.deepEqual(card!.rows[2].slice(1, 4), ["middleweights", "—", "10"]);
   assert.ok(events.some((event) => event.status.detail === "2027-01-11 · Time TBD"));
 
-  const result = events.find((event) => event.title === "David Benavidez vs. Michal Cieslak")!;
+  const result = events.find((event) => event.title === "Davin Ashwell vs. Harbor 6D5F214")!;
   assert.equal(result.status.state, "post");
   assert.equal(result.competitors[0].winner, true);
-  assert.equal(detail(result.id).tables?.[0].rows[0][4], "David Benavidez won · TKO · Round 3");
+  assert.equal(detail(result.id).tables?.[0].rows[0][4], "Davin Ashwell won · TKO · Round 3");
   assert.equal(host.urls.length, 3, "listing and detail share the source caches");
 
   upstreamAvailable = false;

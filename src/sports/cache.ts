@@ -26,13 +26,57 @@ export interface CacheRead<T> {
   ttlMs: number;
 }
 
+const SWEEP_INTERVAL_MS = 5 * 60_000;
+const SWEEP_BATCH_SIZE = 32;
+const STALE_RETENTION_MS = 7 * 86_400_000;
+const SCORE_CACHE_KEY = /^(?:sb:[a-z0-9]+:(?:current|\d{8}(?:-\d{8})?)|ev:[a-z0-9]+:[^:/]+):[a-z]+(?::(?:status|live_only))?$/;
+
+type KV = NonNullable<HostedEtherGlobal["kv"]>;
+
+// The timer and cursor live in the handler, so a full store needs no new key
+// before the next cache write can reclaim space.
+export class CacheSweep {
+  private nextAt = 0;
+  private cursor = "";
+
+  retryOnNextWrite(): void {
+    this.nextAt = 0;
+  }
+
+  beforeWrite(kv: KV, now: number): void {
+    if (!kv.list || now < this.nextAt) return;
+    this.nextAt = now + SWEEP_INTERVAL_MS;
+    try {
+      const keys = kv.list("").filter((key) => SCORE_CACHE_KEY.test(key)).sort();
+      const next = keys.findIndex((key) => key > this.cursor);
+      const start = next < 0 ? 0 : next;
+      for (let i = 0; i < Math.min(keys.length, SWEEP_BATCH_SIZE); i++) {
+        const key = keys[(start + i) % keys.length];
+        this.cursor = key;
+        // Both Sports cache formats start with the same envelope metadata.
+        // Read only the header here, without decoding a whole scoreboard.
+        const raw = kv.get(key);
+        const header = /^{"storedAt":(\d+),"ttlMs":(\d+),"value":/.exec(raw?.slice(0, 96) ?? "");
+        if (header && Number(header[1]) + Number(header[2]) <= now - STALE_RETENTION_MS) {
+          kv.delete(key);
+        }
+      }
+    } catch {
+      // Optional housekeeping must not prevent caching or serving data.
+    }
+  }
+}
+
 export class KvCache {
   private readonly kv: HostedEtherGlobal["kv"] | undefined;
   private readonly now: () => number;
+  private readonly sweep: CacheSweep;
+  private checkedSweep = false;
 
-  constructor(kv: HostedEtherGlobal["kv"] | undefined, now: () => number) {
+  constructor(kv: HostedEtherGlobal["kv"] | undefined, now: () => number, sweep = new CacheSweep()) {
     this.kv = kv;
     this.now = now;
+    this.sweep = sweep;
   }
 
   read<T>(key: string): CacheRead<T> | null {
@@ -61,17 +105,31 @@ export class KvCache {
     }
   }
 
+  keys(prefix: string): string[] {
+    try {
+      return this.kv?.list?.(prefix) ?? [];
+    } catch {
+      return [];
+    }
+  }
+
   write<T>(key: string, value: T, ttlMs: number): void {
     if (!this.kv || ttlMs <= 0) return;
+    const now = this.now();
+    if (!this.checkedSweep) {
+      this.checkedSweep = true;
+      this.sweep.beforeWrite(this.kv, now);
+    }
     try {
       const env: CacheEnvelope<T> = {
-        storedAt: this.now(),
+        storedAt: now,
         ttlMs,
         value,
       };
       this.kv.put(key, JSON.stringify(env));
     } catch {
-      // KV write failure must never fail a read path.
+      // A full store may need more than one bounded pass before it has space.
+      this.sweep.retryOnNextWrite();
     }
   }
 }

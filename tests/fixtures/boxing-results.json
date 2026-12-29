@@ -6,14 +6,13 @@
       "boxerA": {
         "championId": 1582,
         "name": {
-          "first": "Aaron",
-          "last": "McKenna",
-          "short": "McKenna"
-        },
-        "born": "1999-07-06"
+          "first": "Harbor 324A17D",
+          "last": "Harbor 452BA65",
+          "short": "Harbor 452BA65"
+        }
       },
       "boxerB": {
-        "name": "Jevgenijs Aleksejevs"
+        "name": "Harbor 3F2E6FA"
       }
     },
     "status": "FINISHED",
@@ -59,20 +58,18 @@
       "boxerA": {
         "championId": 1392,
         "name": {
-          "first": "David",
-          "last": "Benavidez",
-          "short": "Benavidez"
-        },
-        "born": "1996-12-17"
+          "first": "Davin",
+          "last": "Ashwell",
+          "short": "Ashwell"
+        }
       },
       "boxerB": {
         "championId": 1587,
         "name": {
-          "first": "Michal",
-          "last": "Cieslak",
-          "short": "Cieslak"
-        },
-        "born": "1989-04-19"
+          "first": "Harbor",
+          "last": "6D5F214",
+          "short": "6D5F214"
+        }
       }
     },
     "status": "FINISHED",

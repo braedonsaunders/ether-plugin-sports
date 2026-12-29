@@ -38,6 +38,9 @@ const STREAM_NAME_RE =
   /espn\+|peacock|paramount\+|prime video|amazon prime|apple tv|dazn|fubo|fandango|netflix|hulu|max\b|nfl\+|nba league pass|mls season pass|mlb\.tv|vict\+|stan sport|discovery\+|viaplay|youtube|streaming/i;
 
 const RADIO_NAME_RE = /radio|sirius|xm\b|westwood one|talksport/i;
+const SECONDARY_LANG_BROADCAST_RE =
+  /\b(universo|telemundo|univision|deportes|tudn|unimas|galavision)\b/i;
+const ENGLISH_PRIMARY_REGIONS = new Set(["us", "ca", "gb", "au"]);
 
 function classifyBroadcastKind(
   name: string,
@@ -196,9 +199,14 @@ export function extractBroadcasts(
       if (Array.isArray(b?.names)) {
         for (const rawName of b.names) {
           if (typeof rawName !== "string" || !rawName.trim()) continue;
-          // Skip adding a regionless duplicate if geoBroadcasts already covered this network.
-          const lower = rawName.trim().toLowerCase();
-          if (all.some((existing) => existing.name.toLowerCase() === lower)) {
+          // Skip adding a regionless duplicate if geoBroadcasts already covered this network
+          // (comparing after CALLSIGN_EXPANSIONS so "USA" dedupes against "USA Network").
+          const expanded = (
+            CALLSIGN_EXPANSIONS[rawName.trim().toLowerCase()]?.[0] || rawName
+          )
+            .trim()
+            .toLowerCase();
+          if (all.some((existing) => existing.name.toLowerCase() === expanded)) {
             continue;
           }
           push(rawName, classifyBroadcastKind(rawName), b.region);
@@ -208,10 +216,31 @@ export function extractBroadcasts(
   }
 
   const target = normalizeRegion(regionSetting);
-  if (target === "all" || all.length === 0) return all;
+  const selected =
+    target === "all" || all.length === 0
+      ? all
+      : (() => {
+          const preferred = all.filter((b) => matchesRegion(b.region, target));
+          return preferred.length > 0 ? preferred : all;
+        })();
 
-  const preferred = all.filter((b) => matchesRegion(b.region, target));
-  return preferred.length > 0 ? preferred : all;
+  const kindRank = (kind: Broadcast["kind"]): number =>
+    kind === "tv" ? 0 : kind === "stream" ? 1 : 2;
+  const preferEnglishPrimary = ENGLISH_PRIMARY_REGIONS.has(target);
+  return selected
+    .map((b, idx) => ({ b, idx }))
+    .sort((a, b) => {
+      const ka = kindRank(a.b.kind);
+      const kb = kindRank(b.b.kind);
+      if (ka !== kb) return ka - kb;
+      if (preferEnglishPrimary) {
+        const sa = SECONDARY_LANG_BROADCAST_RE.test(a.b.name) ? 1 : 0;
+        const sb = SECONDARY_LANG_BROADCAST_RE.test(b.b.name) ? 1 : 0;
+        if (sa !== sb) return sa - sb;
+      }
+      return a.idx - b.idx;
+    })
+    .map((x) => x.b);
 }
 
 export interface CompetitorHintInput {
@@ -320,4 +349,46 @@ export function buildMatchHints(
   }
 
   return { terms, callsigns };
+}
+
+/**
+ * Formats up to `max` unique broadcast names (TV first, then streaming, falling
+ * back to radio only when no TV/streaming broadcaster is listed).
+ */
+export function formatBroadcastSummary(
+  broadcasts: Broadcast[] | undefined,
+  max = 2,
+): string {
+  if (!Array.isArray(broadcasts) || broadcasts.length === 0 || max <= 0) {
+    return "";
+  }
+  const byKind = (kind: Broadcast["kind"]): string[] => {
+    const out: string[] = [];
+    const seen = new Set<string>();
+    for (const b of broadcasts) {
+      if (b.kind !== kind) continue;
+      const clean = b.name.trim();
+      if (!clean) continue;
+      const key = clean.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(clean);
+    }
+    return out;
+  };
+  const ranked: string[] = [];
+  const seen = new Set<string>();
+  const push = (list: string[]) => {
+    for (const name of list) {
+      const key = name.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      ranked.push(name);
+      if (ranked.length >= max) return;
+    }
+  };
+  push(byKind("tv"));
+  if (ranked.length < max) push(byKind("stream"));
+  if (ranked.length === 0) push(byKind("radio"));
+  return ranked.join(" / ");
 }

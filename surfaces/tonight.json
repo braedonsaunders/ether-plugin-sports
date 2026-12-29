@@ -64,11 +64,11 @@
                   "type": "use",
                   "template": "vela:liveBadge",
                   "with": { "small": "true" },
-                  "when": [{ "test": "g.phase", "is": "eq", "value": "live" }, { "test": "g.spoiler", "not": true }]
+                  "when": [{ "test": "g.phase", "is": "eq", "value": "live" }]
                 },
                 {
                   "type": "text",
-                  "text": "{g.league.label} · {g.detail}",
+                  "text": "{g.league.label}{g.detail| · }",
                   "when": [{ "test": "g.phase", "is": "ne", "value": "upcoming" }],
                   "style": { "font-size": "12px", "font-weight": "600", "color": "$ui.inkSecondary", "line-clamp": "1" }
                 },
@@ -80,7 +80,7 @@
                 },
                 {
                   "type": "text",
-                  "text": "{g.league.label} · {g.detail}",
+                  "text": "{g.league.label}{g.detail| · }",
                   "when": [{ "test": "g.phase", "is": "eq", "value": "upcoming" }, { "test": "g.detail" }],
                   "style": { "font-size": "12px", "font-weight": "600", "color": "$ui.inkSecondary", "line-clamp": "1" }
                 }

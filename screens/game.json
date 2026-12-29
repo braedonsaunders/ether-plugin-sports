@@ -7,6 +7,7 @@
   "sources": {
     "viewer": { "from": "viewer" },
     "game": { "from": "liveEvent", "feed": "sports", "id": "{param.event}" },
+    "displayOptions": { "from": "plugin", "route": "display-options", "scope": "shared" },
     "gameLinks": { "from": "plugin", "route": "game-links", "scope": "shared", "args": { "event": "{param.event}" } }
   },
   "focus": { "initial": "sports-watch-0" },
@@ -15,7 +16,7 @@
     "onBroadcast": "On {arg.name}{arg.more| · }", "broadcastLine": "Broadcast on {arg.name}{arg.more| · }",
     "probability": "Win probability", "plays": "Plays", "noPlays": "Plays appear here once the game starts.",
     "spoilersHidden": "Spoilers hidden", "revealTitle": "The score is hidden", "revealBody": "You are in spoiler-free mode. Reveal this game's score, plays and box score?",
-    "reveal": "Reveal score", "revealFailed": "The score could not be revealed. Try again.", "starts": "Starts", "closeGame": "Close game",
+    "reveal": "Reveal score", "revealFailed": "The score could not be revealed. Try again.", "closeGame": "Close game",
     "leaderboard": "Leaderboard", "resultHidden": "Result hidden", "unavailable": "This game could not be loaded", "retry": "Try again", "loading": "Loading sports"
   },
   "tokens": {
@@ -58,6 +59,10 @@
       "type": "text", "testId": "{arg.testId}", "text": "{arg.value}", "onChange": { "value": "{arg.value}", "motion": "scoreFlash" },
       "style": { "font-size": "72px", "line-height": "1.12", "font-weight": "800", "color": "#ffffff", "font-variant-numeric": "tabular-nums" }, "below": { "760": { "font-size": "58px" } }, "small": { "font-size": "44px" },
       "states": [{ "when": [{ "test": "arg.loser" }], "style": { "opacity": "0.55" } }]
+    },
+    "gameAiring": {
+      "type": "text", "testId": "sports-airing", "text": "{s:broadcastLine|with:name=src.game.event.watch.airing.0.name,more=src.game.event.watch.airing.1.name}",
+      "style": { "font-size": "14px", "line-height": "1.25", "font-weight": "560", "color": "$ui.inkSecondary", "line-clamp": "2", "text-overflow": "ellipsis" }
     },
     "metaLine": {
       "type": "text", "text": "{arg.text}",
@@ -147,12 +152,8 @@
             "style": { "position": "absolute", "inset": "0px", "background-image": "linear-gradient(180deg, $palette.shade 0%, $fade 78%, $ui.page 100%), linear-gradient(96deg, $palette.fieldA, $palette.fieldB)" },
             "small": { "background-image": "linear-gradient(180deg, $palette.shade 0%, $fade 78%, $ui.page 100%), linear-gradient(101deg, $palette.fieldA, $palette.fieldB)" } },
           { "type": "box", "style": { "flex-direction": "row", "align-items": "center", "gap": "10px" }, "children": [
-            { "type": "use", "template": "vela:liveBadge", "when": [{ "test": "src.game.event.phase", "is": "eq", "value": "live" }, { "test": "src.game.event.spoiler", "not": true }] },
-            { "type": "use", "template": "metaLine", "with": { "text": "{src.game.event.league.name}{src.game.event.venue| · }" }, "when": [{ "test": "src.game.event.phase", "is": "eq", "value": "live" }] },
-            { "type": "use", "template": "metaLine", "with": { "text": "{src.game.event.league.name} · {src.game.event.start|start}{src.game.event.venue| · }" }, "when": [{ "test": "src.game.event.phase", "is": "eq", "value": "upcoming" }, { "test": "src.game.event.detail", "not": true }] },
-            { "type": "use", "template": "metaLine", "with": { "text": "{src.game.event.league.name} · {src.game.event.detail}{src.game.event.venue| · }" }, "when": [{ "test": "src.game.event.phase", "is": "eq", "value": "upcoming" }, { "test": "src.game.event.detail" }] },
-            { "type": "use", "template": "metaLine", "with": { "text": "{src.game.event.league.name}{src.game.event.detail| · }{src.game.event.venue| · }" },
-              "when": [{ "test": "src.game.event.phase", "is": "ne", "value": "live" }, { "test": "src.game.event.phase", "is": "ne", "value": "upcoming" }] },
+            { "type": "use", "template": "vela:liveBadge", "when": [{ "test": "src.game.event.phase", "is": "eq", "value": "live" }] },
+            { "type": "use", "template": "metaLine", "with": { "text": "{src.game.event.league.name}{src.game.event.venue| · }" } },
             { "type": "text", "text": "{s:closeGame}", "when": [{ "test": "src.game.event.close" }], "style": { "font-size": "12.5px", "line-height": "1.25", "font-weight": "800", "color": "$ui.highlight" } } ] },
 
           { "type": "box", "when": [{ "test": "src.game.event.sides" }], "style": { "flex-direction": "row", "align-items": "center", "gap": "12px" }, "children": [
@@ -166,17 +167,21 @@
                 { "type": "icon", "symbol": "eye-off", "style": { "width": "28px", "height": "28px", "color": "#ffffffd9" }, "small": { "width": "20px", "height": "20px" } },
                 { "type": "text", "text": "{s:spoilersHidden}", "style": { "font-size": "26px", "line-height": "1.25", "font-weight": "750", "color": "#ffffff" }, "small": { "font-size": "18px" } } ] },
               { "type": "text", "text": "{src.game.event.start|start}", "when": [{ "test": "src.game.event.scored", "not": true }, { "test": "src.game.event.spoiler", "not": true }, { "test": "src.game.event.phase", "is": "eq", "value": "upcoming" }, { "test": "src.game.event.detail", "not": true }],
-                "style": { "font-size": "34px", "line-height": "1.25", "font-weight": "800", "color": "#ffffff", "font-variant-numeric": "tabular-nums", "line-clamp": "1", "text-overflow": "ellipsis" }, "small": { "font-size": "22px" } },
-              { "type": "text", "text": "{src.game.event.detail}", "when": [{ "test": "src.game.event.scored", "not": true }, { "test": "src.game.event.spoiler", "not": true }, { "test": "src.game.event.phase", "is": "ne", "value": "upcoming" }],
-                "style": { "font-size": "34px", "line-height": "1.25", "font-weight": "800", "color": "#ffffff", "font-variant-numeric": "tabular-nums", "line-clamp": "1", "text-overflow": "ellipsis" }, "small": { "font-size": "22px" } },
-              { "type": "text", "text": "{s:starts} {src.game.event.start|start}", "when": [{ "test": "src.game.event.phase", "is": "eq", "value": "upcoming" }, { "test": "src.game.event.detail", "not": true }],
-                "style": { "margin-top": "6px", "font-size": "15px", "line-height": "1.25", "font-weight": "700", "color": "$palette.onTeam", "line-clamp": "1", "text-overflow": "ellipsis" }, "small": { "font-size": "13px" } },
-              { "type": "text", "text": "{src.game.event.detail}", "when": [{ "test": "src.game.event.phase", "is": "ne", "value": "upcoming" }],
+                "style": { "font-size": "34px", "line-height": "1.25", "font-weight": "800", "color": "#ffffff", "font-variant-numeric": "tabular-nums", "line-clamp": "2", "text-align": "center", "text-overflow": "ellipsis" }, "small": { "font-size": "18px" } },
+              { "type": "text", "text": "{src.game.event.detail}", "when": [{ "test": "src.game.event.scored", "not": true }, { "test": "src.game.event.spoiler", "not": true }, { "test": "src.game.event.detail" }],
+                "style": { "font-size": "34px", "line-height": "1.25", "font-weight": "800", "color": "#ffffff", "font-variant-numeric": "tabular-nums", "line-clamp": "2", "text-align": "center", "text-overflow": "ellipsis" }, "small": { "font-size": "18px" } },
+              { "type": "text", "text": "{src.game.event.detail}", "when": [{ "test": "src.game.event.scored" }],
                 "style": { "margin-top": "6px", "font-size": "15px", "line-height": "1.25", "font-weight": "700", "color": "$palette.onTeam", "text-align": "center", "line-clamp": "2", "text-overflow": "ellipsis" }, "small": { "font-size": "13px" } } ] },
             { "type": "repeat", "over": "src.game.event.sides", "as": "side", "skip": 1, "limit": 1, "item": { "type": "use", "template": "teamBlock" } } ] },
 
           { "type": "text", "text": "{src.game.event.title}", "when": [{ "test": "src.game.event.sides", "not": true }],
             "style": { "font-size": "40px", "line-height": "1.25", "font-weight": "800", "color": "#ffffff", "line-clamp": "2", "text-overflow": "ellipsis" }, "small": { "font-size": "26px" } },
+          { "type": "text", "text": "{src.game.event.start|start}", "when": [{ "test": "src.game.event.sides", "not": true }, { "test": "src.game.event.phase", "is": "eq", "value": "upcoming" }, { "test": "src.game.event.detail", "not": true }],
+            "style": { "font-size": "18px", "font-weight": "700", "color": "#ffffff" } },
+          { "type": "text", "text": "{src.game.event.detail}", "when": [{ "test": "src.game.event.sides", "not": true }, { "test": "src.game.event.detail" }],
+            "style": { "font-size": "18px", "font-weight": "700", "color": "#ffffff" } },
+          { "type": "use", "template": "gameAiring", "when": [{ "test": "src.game.event.watch.airing.0.name" }, { "test": "src.game.event.phase", "is": "eq", "value": "live" }, { "test": "src.displayOptions.liveBroadcasts" }] },
+          { "type": "use", "template": "gameAiring", "when": [{ "test": "src.game.event.watch.airing.0.name" }, { "test": "src.game.event.phase", "is": "eq", "value": "upcoming" }, { "test": "src.displayOptions.scheduledBroadcasts" }] },
 
           { "type": "box", "when": [{ "test": "src.game.event.situation.0" }], "style": { "flex-direction": "row", "flex-wrap": "wrap", "justify-content": "center", "gap": "10px" }, "children": [
             { "type": "repeat", "over": "src.game.event.situation", "as": "s", "item": { "type": "use", "template": "situationChip", "with": { "label": "{s.label}", "value": "{s.value}" } } },
@@ -206,17 +211,11 @@
             { "type": "use", "template": "vela:pill", "testId": "sports-watch-from-start", "when": [{ "test": "src.game.event.watch.targets.0.fromStart" }], "with": { "label": "{s:fromStart}", "glyph": "replay" },
               "press": { "action": "play", "args": { "programme": "{src.game.event.watch.targets.0.programme.id}", "channel": "{src.game.event.watch.targets.0.channelId}", "from": "{src.game.event.watch.targets.0.fromStart}" } } },
             { "type": "use", "template": "vela:pill", "testId": "sports-game-multiview", "when": [{ "test": "env.canMultiview" }], "with": { "label": "{s:addToMultiview}", "glyph": "tiles", "glyphSize": "15px" },
-              "press": { "action": "multiview", "args": { "channel": "{src.game.event.watch.targets.0.channelId}" } } },
-            { "type": "box", "testId": "sports-airing", "when": [{ "test": "src.game.event.watch.airing.0.name" }], "style": { "flex-direction": "row", "align-items": "center", "gap": "8px", "height": "42px", "padding": "0 8px" }, "children": [
-              { "type": "icon", "symbol": "tv", "style": { "width": "16px", "height": "16px", "color": "$ui.inkQuiet" } },
-              { "type": "text", "text": "{s:onBroadcast|with:name=src.game.event.watch.airing.0.name,more=src.game.event.watch.airing.1.name}",
-                "style": { "font-size": "14px", "line-height": "1.25", "font-weight": "560", "color": "$ui.inkSecondary" } } ] } ] } ] },
+              "press": { "action": "multiview", "args": { "channel": "{src.game.event.watch.targets.0.channelId}" } } } ] } ] },
 
-        { "type": "box", "testId": "sports-airing", "when": [{ "test": "src.game.event.watch.targets.0", "not": true }, { "test": "src.game.event.watch.airing.0.name" }],
-          "style": { "flex-direction": "row", "align-items": "center", "gap": "8px" }, "children": [
-          { "type": "icon", "symbol": "tv", "style": { "width": "16px", "height": "16px", "color": "$ui.inkQuiet" } },
-          { "type": "text", "text": "{s:broadcastLine|with:name=src.game.event.watch.airing.0.name,more=src.game.event.watch.airing.1.name}",
-            "style": { "flex-shrink": "1", "font-size": "14px", "line-height": "1.25", "font-weight": "560", "color": "$ui.inkSecondary", "line-clamp": "1", "text-overflow": "ellipsis" } } ] },
+        { "type": "use", "template": "gameAiring", "when": [{ "test": "src.game.event.watch.airing.0.name" }, { "test": "src.game.event.phase", "is": "eq", "value": "live" }, { "test": "src.displayOptions.liveBroadcasts", "not": true }] },
+        { "type": "use", "template": "gameAiring", "when": [{ "test": "src.game.event.watch.airing.0.name" }, { "test": "src.game.event.phase", "is": "eq", "value": "upcoming" }, { "test": "src.displayOptions.scheduledBroadcasts", "not": true }] },
+        { "type": "use", "template": "gameAiring", "when": [{ "test": "src.game.event.watch.airing.0.name" }, { "test": "src.game.event.phase", "is": "ne", "value": "live" }, { "test": "src.game.event.phase", "is": "ne", "value": "upcoming" }] },
 
         { "type": "box", "id": "columns", "style": { "flex-direction": "row", "gap": "22px", "align-items": "flex-start" }, "below": { "760": { "flex-direction": "column" } }, "children": [
           { "type": "box", "when": [{ "test": "src.game.detail.tables.0" }], "style": { "flex": "1.25", "align-self": "stretch", "gap": "22px" }, "below": { "760": { "flex": "none" } }, "children": [

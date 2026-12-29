@@ -16,11 +16,11 @@
             "team": {
               "id": "15",
               "uid": "s:40~l:46~t:15",
-              "location": "Milwaukee",
-              "name": "Bucks",
+              "location": "Coppervale",
+              "name": "Redstarts",
               "abbreviation": "MIL",
-              "displayName": "Milwaukee Bucks",
-              "shortDisplayName": "Bucks",
+              "displayName": "Coppervale Redstarts",
+              "shortDisplayName": "Redstarts",
               "logos": [
                 {
                   "href": "https://a.espncdn.com/i/teamlogos/nba/500/mil.png",
@@ -182,11 +182,11 @@
             "team": {
               "id": "17",
               "uid": "s:40~l:46~t:17",
-              "location": "Brooklyn",
-              "name": "Nets",
+              "location": "Northmill A1FF414",
+              "name": "Northmill FE4B484",
               "abbreviation": "BKN",
-              "displayName": "Brooklyn Nets",
-              "shortDisplayName": "Nets",
+              "displayName": "Northmill 6EFBD52",
+              "shortDisplayName": "Northmill FE4B484",
               "logos": [
                 {
                   "href": "https://a.espncdn.com/i/teamlogos/nba/500/bkn.png",
@@ -348,11 +348,11 @@
             "team": {
               "id": "30",
               "uid": "s:40~l:46~t:30",
-              "location": "Charlotte",
-              "name": "Hornets",
+              "location": "Northmill 2E7041B",
+              "name": "Northmill 3D19294",
               "abbreviation": "CHA",
-              "displayName": "Charlotte Hornets",
-              "shortDisplayName": "Hornets",
+              "displayName": "Northmill C653609",
+              "shortDisplayName": "Northmill 3D19294",
               "logos": [
                 {
                   "href": "https://a.espncdn.com/i/teamlogos/nba/500/cha.png",
@@ -514,11 +514,11 @@
             "team": {
               "id": "8",
               "uid": "s:40~l:46~t:8",
-              "location": "Detroit",
-              "name": "Pistons",
+              "location": "Northmill 08382A4",
+              "name": "Northmill 612EAB0",
               "abbreviation": "DET",
-              "displayName": "Detroit Pistons",
-              "shortDisplayName": "Pistons",
+              "displayName": "Northmill 5988658",
+              "shortDisplayName": "Northmill 612EAB0",
               "logos": [
                 {
                   "href": "https://a.espncdn.com/i/teamlogos/nba/500/det.png",
@@ -680,11 +680,11 @@
             "team": {
               "id": "2",
               "uid": "s:40~l:46~t:2",
-              "location": "Boston",
-              "name": "Celtics",
+              "location": "Northmill A06522B",
+              "name": "Northmill 8E456DE",
               "abbreviation": "BOS",
-              "displayName": "Boston Celtics",
-              "shortDisplayName": "Celtics",
+              "displayName": "Northmill BE2A497",
+              "shortDisplayName": "Northmill 8E456DE",
               "logos": [
                 {
                   "href": "https://a.espncdn.com/i/teamlogos/nba/500/bos.png",
@@ -846,10 +846,10 @@
             "team": {
               "id": "20",
               "uid": "s:40~l:46~t:20",
-              "location": "Philadelphia",
+              "location": "Northmill 17194DA",
               "name": "76ers",
               "abbreviation": "PHI",
-              "displayName": "Philadelphia 76ers",
+              "displayName": "Northmill EDF03AD",
               "shortDisplayName": "76ers",
               "logos": [
                 {
@@ -1023,11 +1023,11 @@
             "team": {
               "id": "23",
               "uid": "s:40~l:46~t:23",
-              "location": "Sacramento",
-              "name": "Kings",
+              "location": "Northmill 7ECA315",
+              "name": "Northmill B4B994A",
               "abbreviation": "SAC",
-              "displayName": "Sacramento Kings",
-              "shortDisplayName": "Kings",
+              "displayName": "Northmill 04E36C7",
+              "shortDisplayName": "Northmill B4B994A",
               "logos": [
                 {
                   "href": "https://a.espncdn.com/i/teamlogos/nba/500/sac.png",
@@ -1189,11 +1189,11 @@
             "team": {
               "id": "26",
               "uid": "s:40~l:46~t:26",
-              "location": "Utah",
-              "name": "Jazz",
+              "location": "Northmill 82BCE10",
+              "name": "Northmill 3E28468",
               "abbreviation": "UTAH",
-              "displayName": "Utah Jazz",
-              "shortDisplayName": "Jazz",
+              "displayName": "Northmill 7C902BB",
+              "shortDisplayName": "Northmill 3E28468",
               "logos": [
                 {
                   "href": "https://a.espncdn.com/i/teamlogos/nba/500/utah.png",
@@ -1355,11 +1355,11 @@
             "team": {
               "id": "3",
               "uid": "s:40~l:46~t:3",
-              "location": "New Orleans",
-              "name": "Pelicans",
+              "location": "Northmill 1BE71E6",
+              "name": "Northmill 7C58C7E",
               "abbreviation": "NO",
-              "displayName": "New Orleans Pelicans",
-              "shortDisplayName": "Pelicans",
+              "displayName": "Northmill 6C59583",
+              "shortDisplayName": "Northmill 7C58C7E",
               "logos": [
                 {
                   "href": "https://a.espncdn.com/i/teamlogos/nba/500/no.png",
@@ -1521,11 +1521,11 @@
             "team": {
               "id": "29",
               "uid": "s:40~l:46~t:29",
-              "location": "Memphis",
-              "name": "Grizzlies",
+              "location": "Northmill 034E455",
+              "name": "Northmill 791FE23",
               "abbreviation": "MEM",
-              "displayName": "Memphis Grizzlies",
-              "shortDisplayName": "Grizzlies",
+              "displayName": "Northmill 2C653B0",
+              "shortDisplayName": "Northmill 791FE23",
               "logos": [
                 {
                   "href": "https://a.espncdn.com/i/teamlogos/nba/500/mem.png",
@@ -1687,11 +1687,11 @@
             "team": {
               "id": "24",
               "uid": "s:40~l:46~t:24",
-              "location": "San Antonio",
-              "name": "Spurs",
+              "location": "Northmill E30CF52",
+              "name": "Northmill B5847BC",
               "abbreviation": "SA",
-              "displayName": "San Antonio Spurs",
-              "shortDisplayName": "Spurs",
+              "displayName": "Northmill E89F512",
+              "shortDisplayName": "Northmill B5847BC",
               "logos": [
                 {
                   "href": "https://a.espncdn.com/i/teamlogos/nba/500/sa.png",
@@ -1853,11 +1853,11 @@
             "team": {
               "id": "13",
               "uid": "s:40~l:46~t:13",
-              "location": "Los Angeles",
-              "name": "Lakers",
+              "location": "Northmill 8B6E049",
+              "name": "Northmill B82857D",
               "abbreviation": "LAL",
-              "displayName": "Los Angeles Lakers",
-              "shortDisplayName": "Lakers",
+              "displayName": "Northmill 73AEB67",
+              "shortDisplayName": "Northmill B82857D",
               "logos": [
                 {
                   "href": "https://a.espncdn.com/i/teamlogos/nba/500/lal.png",

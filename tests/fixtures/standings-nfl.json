@@ -16,11 +16,11 @@
             "team": {
               "id": "2",
               "uid": "s:20~l:28~t:2",
-              "location": "Buffalo",
-              "name": "Bills",
+              "location": "Northmill 00B1730",
+              "name": "Northmill 245AD02",
               "abbreviation": "BUF",
-              "displayName": "Buffalo Bills",
-              "shortDisplayName": "Bills",
+              "displayName": "Northmill 0787D09",
+              "shortDisplayName": "Northmill 245AD02",
               "logos": [
                 {
                   "href": "https://a.espncdn.com/i/teamlogos/nfl/500/buf.png",
@@ -148,11 +148,11 @@
             "team": {
               "id": "12",
               "uid": "s:20~l:28~t:12",
-              "location": "Kansas City",
-              "name": "Chiefs",
+              "location": "Northmill 8E04F51",
+              "name": "Northmill C846855",
               "abbreviation": "KC",
-              "displayName": "Kansas City Chiefs",
-              "shortDisplayName": "Chiefs",
+              "displayName": "Northmill 2D71E5B",
+              "shortDisplayName": "Northmill C846855",
               "logos": [
                 {
                   "href": "https://a.espncdn.com/i/teamlogos/nfl/500/kc.png",
@@ -280,11 +280,11 @@
             "team": {
               "id": "30",
               "uid": "s:20~l:28~t:30",
-              "location": "Jacksonville",
-              "name": "Jaguars",
+              "location": "Northmill 93EB978",
+              "name": "Northmill C8782CA",
               "abbreviation": "JAX",
-              "displayName": "Jacksonville Jaguars",
-              "shortDisplayName": "Jaguars",
+              "displayName": "Northmill 9CCE4CA",
+              "shortDisplayName": "Northmill C8782CA",
               "logos": [
                 {
                   "href": "https://a.espncdn.com/i/teamlogos/nfl/500/jax.png",
@@ -412,11 +412,11 @@
             "team": {
               "id": "24",
               "uid": "s:20~l:28~t:24",
-              "location": "Los Angeles",
-              "name": "Chargers",
+              "location": "Northmill 8B6E049",
+              "name": "Northmill 28481DA",
               "abbreviation": "LAC",
-              "displayName": "Los Angeles Chargers",
-              "shortDisplayName": "Chargers",
+              "displayName": "Northmill A283836",
+              "shortDisplayName": "Northmill 28481DA",
               "logos": [
                 {
                   "href": "https://a.espncdn.com/i/teamlogos/nfl/500/lac.png",
@@ -544,11 +544,11 @@
             "team": {
               "id": "15",
               "uid": "s:20~l:28~t:15",
-              "location": "Miami",
-              "name": "Dolphins",
+              "location": "Northmill 2BFCE62",
+              "name": "Northmill 7E5F8E9",
               "abbreviation": "MIA",
-              "displayName": "Miami Dolphins",
-              "shortDisplayName": "Dolphins",
+              "displayName": "Northmill 8380A12",
+              "shortDisplayName": "Northmill 7E5F8E9",
               "logos": [
                 {
                   "href": "https://a.espncdn.com/i/teamlogos/nfl/500/mia.png",
@@ -676,11 +676,11 @@
             "team": {
               "id": "10",
               "uid": "s:20~l:28~t:10",
-              "location": "Tennessee",
-              "name": "Titans",
+              "location": "Northmill 0F50866",
+              "name": "Northmill 460E7E0",
               "abbreviation": "TEN",
-              "displayName": "Tennessee Titans",
-              "shortDisplayName": "Titans",
+              "displayName": "Northmill 2498886",
+              "shortDisplayName": "Northmill 460E7E0",
               "logos": [
                 {
                   "href": "https://a.espncdn.com/i/teamlogos/nfl/500/ten.png",
@@ -819,10 +819,10 @@
             "team": {
               "id": "25",
               "uid": "s:20~l:28~t:25",
-              "location": "San Francisco",
+              "location": "Northmill 5AA3488",
               "name": "49ers",
               "abbreviation": "SF",
-              "displayName": "San Francisco 49ers",
+              "displayName": "Northmill 132B64C",
               "shortDisplayName": "49ers",
               "logos": [
                 {
@@ -951,11 +951,11 @@
             "team": {
               "id": "8",
               "uid": "s:20~l:28~t:8",
-              "location": "Detroit",
-              "name": "Lions",
+              "location": "Northmill 08382A4",
+              "name": "Northmill 1335968",
               "abbreviation": "DET",
-              "displayName": "Detroit Lions",
-              "shortDisplayName": "Lions",
+              "displayName": "Northmill 43412DC",
+              "shortDisplayName": "Northmill 1335968",
               "logos": [
                 {
                   "href": "https://a.espncdn.com/i/teamlogos/nfl/500/det.png",
@@ -1083,11 +1083,11 @@
             "team": {
               "id": "16",
               "uid": "s:20~l:28~t:16",
-              "location": "Minnesota",
-              "name": "Vikings",
+              "location": "Northmill 6180A0A",
+              "name": "Northmill 7BB30D3",
               "abbreviation": "MIN",
-              "displayName": "Minnesota Vikings",
-              "shortDisplayName": "Vikings",
+              "displayName": "Northmill 24E4EA6",
+              "shortDisplayName": "Northmill 7BB30D3",
               "logos": [
                 {
                   "href": "https://a.espncdn.com/i/teamlogos/nfl/500/min.png",
@@ -1215,11 +1215,11 @@
             "team": {
               "id": "1",
               "uid": "s:20~l:28~t:1",
-              "location": "Atlanta",
-              "name": "Falcons",
+              "location": "Northmill A6C2221",
+              "name": "Northmill 535F975",
               "abbreviation": "ATL",
-              "displayName": "Atlanta Falcons",
-              "shortDisplayName": "Falcons",
+              "displayName": "Northmill 348C1EE",
+              "shortDisplayName": "Northmill 535F975",
               "logos": [
                 {
                   "href": "https://a.espncdn.com/i/teamlogos/nfl/500/atl.png",
@@ -1347,11 +1347,11 @@
             "team": {
               "id": "22",
               "uid": "s:20~l:28~t:22",
-              "location": "Arizona",
-              "name": "Cardinals",
+              "location": "Northmill F227403",
+              "name": "Northmill 76C668D",
               "abbreviation": "ARI",
-              "displayName": "Arizona Cardinals",
-              "shortDisplayName": "Cardinals",
+              "displayName": "Northmill AF456B3",
+              "shortDisplayName": "Northmill 76C668D",
               "logos": [
                 {
                   "href": "https://a.espncdn.com/i/teamlogos/nfl/500/ari.png",
@@ -1479,11 +1479,11 @@
             "team": {
               "id": "21",
               "uid": "s:20~l:28~t:21",
-              "location": "Philadelphia",
-              "name": "Eagles",
+              "location": "Northmill 17194DA",
+              "name": "Northmill 3AD54B4",
               "abbreviation": "PHI",
-              "displayName": "Philadelphia Eagles",
-              "shortDisplayName": "Eagles",
+              "displayName": "Northmill EDCC286",
+              "shortDisplayName": "Northmill 3AD54B4",
               "logos": [
                 {
                   "href": "https://a.espncdn.com/i/teamlogos/nfl/500/phi.png",

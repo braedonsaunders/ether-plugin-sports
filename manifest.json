@@ -1,6 +1,6 @@
 {
   "id": "org.ether.sports",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "name": "Sports",
   "description": "Live scores, standings and schedules across 18 leagues, including boxing fight cards.",
   "ether": {
@@ -107,6 +107,10 @@
         }
       ]
     },
-    "license": "GPL-3.0-only"
-  }
+    "license": "GPL-3.0-only",
+    "author": {
+      "name": "drondeseries"
+    }
+  },
+  "minEther": "0.3.21"
 }

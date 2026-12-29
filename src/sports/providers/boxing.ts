@@ -207,14 +207,17 @@ function toDetail(card: Card, calendar: CalendarEntry[], results: Result[], leag
     return result ? { ...bout, result: result.result, winner: result.winner } : bout;
   });
   const startMs = Date.parse(start);
-  const endMs = timing?.end ? Date.parse(timing.end) : NaN;
+  const parsedEndMs = timing?.end ? Date.parse(timing.end) : NaN;
+  const effectiveEndMs = Number.isFinite(parsedEndMs)
+    ? parsedEndMs
+    : startMs + (timing ? 6 : 24) * 3_600_000;
   const mainResult = bouts[0].result;
   let status: LiveEventStatus = { state: "pre" };
   if (mainResult) status = { state: "post", detail: mainResult };
   else if (timing?.canceled) status = { state: "canceled" };
   else if (timing?.postponed) status = { state: "postponed" };
-  else if (timing && now >= startMs && now < endMs) status = { state: "in", detail: "Scheduled broadcast" };
-  else if (bouts.some((bout) => bout.result) || now >= (Number.isFinite(endMs) ? endMs : startMs + (timing ? 6 : 24) * 3_600_000)) {
+  else if (timing && now >= startMs && now < effectiveEndMs) status = { state: "in", detail: "Scheduled broadcast" };
+  else if (bouts.some((bout) => bout.result) || now >= effectiveEndMs) {
     status = { state: "post", detail: "Results pending" };
   } else if (!timing) {
     // The wire requires a timestamp. Use UTC noon for sorting, and show the
@@ -255,7 +258,7 @@ function toDetail(card: Card, calendar: CalendarEntry[], results: Result[], leag
   };
 }
 
-export function getBoxingCards(league: LeagueConfig, region: string, rt: ProviderRuntime): LiveEventDetail[] {
+export function getBoxingCards(league: LeagueConfig, region: string, rt: ProviderRuntime): { events: LiveEventDetail[]; incomplete: boolean } {
   const now = rt.now();
   const schedule = rt.cache.read<Card[]>("boxing:schedule");
   const calendar = rt.cache.read<CalendarEntry[]>("boxing:calendar");
@@ -263,6 +266,7 @@ export function getBoxingCards(league: LeagueConfig, region: string, rt: Provide
   let cards = schedule?.value ?? [];
   let times = calendar?.value ?? [];
   let outcomes = results?.value ?? [];
+  let incomplete = false;
 
   const sources = [
     { url: SCHEDULE_URL, current: schedule, read: (body: string) => {
@@ -301,6 +305,7 @@ export function getBoxingCards(league: LeagueConfig, region: string, rt: Provide
       if (!response || "error" in response || response.status !== 200) throw new Error("Upstream unavailable");
       source.read(response.body);
     } catch (err) {
+      if (source.url !== CALENDAR_URL) incomplete = true;
       rt.log("warn", "Boxing data refresh failed", { url: source.url, error: String(err) });
     }
   }
@@ -316,7 +321,10 @@ export function getBoxingCards(league: LeagueConfig, region: string, rt: Provide
     if (card) card.bouts.push(outcome);
     else completed.set(key, { date: outcome.date, venue: outcome.venue, bouts: [outcome] });
   }
-  return [...cards, ...completed.values()].map((card) => toDetail(card, times, outcomes, league, region, now));
+  return {
+    events: [...cards, ...completed.values()].map((card) => toDetail(card, times, outcomes, league, region, now)),
+    incomplete,
+  };
 }
 
 export function checkBoxingSchedule(rt: ProviderRuntime): { ok: boolean; detail: string } {
